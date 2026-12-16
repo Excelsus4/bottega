@@ -1,0 +1,21 @@
+{
+  "name": "bottega",
+  "version": "0.1.0",
+  "description": "Self-deriving craft workshop: enthusiast and guild discovery, director cut, native reference study, staged craft, and dual blind review.",
+  "author": {
+    "name": "Excelsus4",
+    "url": "https://github.com/Excelsus4"
+  },
+  "homepage": "https://github.com/Excelsus4/bottega",
+  "repository": "https://github.com/Excelsus4/bottega",
+  "license": "MIT",
+  "keywords": [
+    "craft-workflow",
+    "reference-study",
+    "ai-agents",
+    "claude-code",
+    "agent-skills"
+  ],
+  "skills": "./skill",
+  "commands": "./commands"
+}

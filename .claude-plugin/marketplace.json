@@ -1,0 +1,31 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "excelsus4-bottega",
+  "description": "Bottega self-deriving craft workshop plugin for Claude Code.",
+  "owner": {
+    "name": "Excelsus4",
+    "url": "https://github.com/Excelsus4"
+  },
+  "plugins": [
+    {
+      "name": "bottega",
+      "description": "Self-deriving craft workshop: enthusiast and guild discovery, director cut, native reference study, staged craft, and dual blind review.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Excelsus4",
+        "url": "https://github.com/Excelsus4"
+      },
+      "homepage": "https://github.com/Excelsus4/bottega",
+      "repository": "https://github.com/Excelsus4/bottega",
+      "license": "MIT",
+      "keywords": [
+        "craft-workflow",
+        "reference-study",
+        "ai-agents",
+        "claude-code",
+        "agent-skills"
+      ],
+      "source": "./"
+    }
+  ]
+}
