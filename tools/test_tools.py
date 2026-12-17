@@ -628,10 +628,12 @@ class BottegaContractTest(unittest.TestCase):
                            "never substitute static guesses when video tools are unavailable",
                            "stop and disclose limits explicitly")
 
-    def test_hard_round_cap(self) -> None:
+    def test_quality_convergence_no_arbitrary_round_cap(self) -> None:
         self.assertAnchors(self.text, "SKILL.md",
-                           "**Hard cap: 2 review/repair rounds per gate**",
-                           "stop and escalate transparently to the Patron")
+                           "**Quality-First Convergence:**",
+                           "Continue audit/repair rounds while material defects shrink and converge",
+                           "discard the flawed pass and backtrack upstream")
+        self.assertNotIn("Hard cap: 2 review/repair rounds", self.text)
 
     def test_living_canon_deltas(self) -> None:
         self.assertAnchors(self.text, "SKILL.md", "Canon Contradictions", "never rationalized",

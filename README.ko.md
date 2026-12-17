@@ -78,9 +78,9 @@ LLM에서도 착수 전에 이 두 질문을 **서로 격리된 새 컨텍스트
      - **Step 4A — Recall-First 광역 추출 (병렬 격리 L3):** `roles/blind_critic.md`에는 **개별 산출물 파일 경로만** 전달(`charter.md`·정전·감사 메타가 섞인 폴더 통전달 금지)해 **블라인드 의도 역복원** + 전 구간 결함 스캔을 수행하고, `roles/connoisseur.md`가 정전·목표 스케일·사전 의도 기준으로 미회수 복선과 도메인 모순을 훑습니다(작가 코드/변명 차단).
      - **Step 4B — 원문 대조 검증기 (`roles/verifier.md`, 별도 읽기 전용 L3, 교차 모델 권장):** 4A raw 결함 목록과 **블라인드 의도 역복원의 군더더기 지적까지 함께** 원문·정전·스케일·채택 기준과 직접 대조해 오독을 기각하고 중복·분할 항목을 병합한 뒤, **압축된 검증 원장(Verified Defect Ledger)**과 검증된 의도 역복원을 반환합니다. 읽기 전용 비평가는 파일을 직접 쓰지 않으며, 호스트가 서브에이전트 출력을 디스크로 캡처할 때는 파일 경로만 넘기고, 텍스트 반환 호스트에서는 L2가 raw 주장을 직접 재정하지 않고 검증기로 그대로 통과 전달합니다.
      - **Step 4C — 마스터 최종 재정:** 정제된 검증 원장과 의도 역복원만 받아 사전 의도가 있으면 대조(*의도에 있었는데 못 읽히면 표현 강화, 의도에 없는데 검증된 군더더기면 삭제*)하고, 사전 의도가 없는 단독 `--review`에서는 진단 참고로 제시한 뒤 수정/유예/상향 보고를 결정합니다.
-     - **Step 4D — 수정 직전 보호 가드 & 재검사 (편집 시에만):** 마스터가 확정한 수정 대상 구간에만 `roles/protect_guard.md`를 돌려 핵심 강점(*바뀌면 무엇이 깨지는지* 명시)을 잠근 뒤 수정하고, 결함 성격에 맞는 새 검수자로 재검사하며 보호 목록 훼손 여부도 함께 확인합니다(게이트당 **최대 2라운드** 상한).
+     - **Step 4D — 수정 직전 보호 가드 & 재검사 (편집 시에만):** 마스터가 확정한 수정 대상 구간에만 `roles/protect_guard.md`를 돌려 핵심 강점(*바뀌면 무엇이 깨지는지* 명시)을 잠근 뒤 수정하고, 결함 성격에 맞는 새 검수자와 `roles/verifier.md`로 보호 목록 훼손 여부까지 독립 재검사합니다. 중대 결함이 줄어드는 동안은 수렴할 때까지 반복하며, 같은 근본 결함이 반복되거나 진전이 정체될 때만 백트랙·상향 보고합니다.
 5. **Phase 5 — 종료 1턴 자기 증류(`Intent.md`) → 0% 새 세션 핸드오프:**
-   - Phase 5 포함 모드(`Full Workshop`, `--study-only`, `--from-intent`, `--distill`)에 적용됩니다(`--discover`는 `charter.md`, `--review`는 검증 원장에서 종료). 무거운 세션을 억지로 포크하지 않고, 단계 마지막 1턴에 마스터 본인이 **약 70~100줄짜리 `Intent.md`**를 검증 원장과 대조하며 자기 증류합니다. `Status: Verified`는 **Phase 4 감사·검증을 미해결 중대 결함 없이 통과했을 때만** 기록하며(2라운드 상한·도구 제약 시 `Status: Degraded`, 미감사 시 `Status: Unaudited Draft`), 다음 단계는 **컨텍스트 0% 새 세션**(`--from-intent <dir>...`)에서 현재 단계용 `charter.md`를 새로 잠그고 출발합니다.
+   - Phase 5 포함 모드(`Full Workshop`, `--study-only`, `--from-intent`, `--distill`)에 적용됩니다(`--discover`는 `charter.md`, `--review`는 검증 원장에서 종료). 무거운 세션을 억지로 포크하지 않고, 단계 마지막 1턴에 마스터 본인이 **약 70~100줄짜리 `Intent.md`**를 검증 원장과 대조하며 자기 증류합니다. `Status: Verified`는 **Phase 4 감사·검증을 미해결 중대 결함 없이 통과했을 때만** 기록하며(유예·정체·도구 제약 시 `Status: Degraded`, 미감사 시 `Status: Unaudited Draft`), 다음 단계는 **컨텍스트 0% 새 세션**(`--from-intent <dir>...`)에서 현재 단계용 `charter.md`를 새로 잠그고 출발합니다.
 
 ---
 
@@ -229,7 +229,7 @@ Status: Verified
 /bottega --review docs/story/01_characters.md docs/story/02_act1.md -- 정전: docs/lore/ ; 의도: 일관된 지휘 딜레마 척추
 /btg --study-only docs/lore/ 정전 기준으로 1막 전략 맵들의 전술 동선과 로어 정합성을 감사하고 ../studies/act1_audit/에 검증된 Intent.md와 charter.md를 자기 증류해줘
 /btg --from-intent ../studies/world/ ../studies/gameplay/ 새 0% 세션에서 Stage 1 레이아웃을 통합 재구축해줘
-/btg --distill ../studies/current_stage/ 다음 0% 새 세션을 위해 Intent.md를 자기 증류해줘 (Phase 4 정상 통과 시만 Verified, 상한/제약 시 Degraded, 미실행 시 Unaudited Draft)
+/btg --distill ../studies/current_stage/ 다음 0% 새 세션을 위해 Intent.md를 자기 증류해줘 (Phase 4 정상 통과 시만 Verified, 유예·정체·제약 시 Degraded, 미실행 시 Unaudited Draft)
 ```
 
 | 호스트 | 호출 방식 | 깨끗한 서브에이전트 격리 (탐색·스카우트·검수) | 단계 간 핸드오프 (무거운 포크 금지) |
