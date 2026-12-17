@@ -37,11 +37,11 @@ EXPECTED_PROMPTS = [
 ]
 SKILL_FILES = ("SKILL.md", "references/prompt_templates.md")
 COMMAND_FILES = ("bottega.md", "btg.md")
-TEMPLATE_IDS = ("1", "2A", "2B", "3", "4", "5A", "5B", "5C", "6")
-# Templates sent to isolated fresh-context subagents (interviews, scouts, critics, protect-list guard).
-DELEGATED_TEMPLATE_IDS = ("2A", "2B", "4", "5A", "5B", "5C")
+TEMPLATE_IDS = ("1", "2A", "2B", "3", "4", "5A", "5B", "5C", "5D", "6")
+# Templates sent to isolated fresh-context subagents (interviews, scouts, critics, protect guard, verifier).
+DELEGATED_TEMPLATE_IDS = ("2A", "2B", "4", "5A", "5B", "5C", "5D")
 # Delegates that only observe: they must never write files (scouts write inside the output folder).
-READ_ONLY_TEMPLATE_IDS = ("2A", "2B", "5A", "5B", "5C")
+READ_ONLY_TEMPLATE_IDS = ("2A", "2B", "5A", "5B", "5C", "5D")
 
 # Hangul syllables + compatibility jamo, built from code points so this file stays Hangul-free.
 HANGUL_RE = re.compile("[" + chr(0xAC00) + "-" + chr(0xD7A3) + chr(0x3131) + "-" + chr(0x318E) + "]")
@@ -388,7 +388,7 @@ class BottegaContractTest(unittest.TestCase):
 
     def test_fresh_non_fork_isolation(self) -> None:
         self.assertRegex(self.text, r'\*\*NEVER\*\* `subagent_type: "fork"`')
-        self.assertAnchors(self.text, "SKILL.md", "fresh, non-fork critics in parallel",
+        self.assertAnchors(self.text, "SKILL.md", "fresh, non-fork read-only contexts",
                            "two independent, fresh-context subagents in parallel",
                            "Neither subagent sees the other's response")
         self.assertAnchors(self.templates["2A"]["section"], "Template 2A",
@@ -399,19 +399,18 @@ class BottegaContractTest(unittest.TestCase):
     def test_blind_audience_defect_hunter(self) -> None:
         self.assertAnchors(self.text, "SKILL.md", "Critic A — Blind Audience & Defect Hunter (Template 5A)",
                            "**NEVER pass `charter.md`, author rationale, or checklists**", "Blind Intent Echo",
-                           "Zero PASS/FAIL verdicts, zero scores, zero recommendations, zero forced padding quotas.",
-                           "Exhaustive Without Padding Quotas", "never impose forced huge count floors")
+                           "Zero PASS/FAIL verdicts, zero scores, zero praise, zero recommendations.",
+                           "Recall-First Raw Extraction", "full-coverage, start-to-end defect sweep")
         section, block = self.templates["5A"]["section"], self.templates["5A"]["block"]
         self.assertAnchors(section, "Template 5A", "ZERO checklists", "ZERO `charter.md`",
-                           "ZERO parenthetical examples", "ZERO forced count floors",
-                           "forbid verdicts, scores, praise, or recommendations")
-        self.assertAnchors(block, "Template 5A", "Blind Intent Echo", "Exhaustive Defect Hunt",
-                           "stop once real evidence runs dry rather than padding",
+                           "ZERO parenthetical examples", "forbid verdicts, scores, praise, or recommendations",
+                           "isolated L3 verifier filters false positives")
+        self.assertAnchors(block, "Template 5A", "Blind Intent Echo", "Recall-First Exhaustive Defect Hunt",
+                           "Do not stop early after the first obvious cluster",
                            "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.")
         # Blindness: the artifact is the only input; no criteria, canon, intent, or charter may leak in.
         self.assertEqual(sorted(set(PLACEHOLDER_RE.findall(block))), ["{ARTIFACT_PATHS}", "{USER_LANGUAGE}"])
         self.assertNotIn("charter", block.lower())
-        self.assertNotRegex(block, r"(?i)\b(at least|minimum of|no fewer than)\s+\d+")
 
     def test_implementation_blind_connoisseur(self) -> None:
         self.assertAnchors(self.text, "SKILL.md",
@@ -421,8 +420,22 @@ class BottegaContractTest(unittest.TestCase):
         block = self.templates["5B"]["block"]
         self.assertAnchors(block, "Template 5B", "zero access to author excuses or implementation logs",
                            "{IMMUTABLE_CANON_REFS}", "{PRECOMMITTED_INTENT}", "{ADOPTED_AUDIT_CRITERIA}",
-                           "unclosed Chekhov's gun", "stop once real evidence runs dry",
+                           "unclosed Chekhov's gun", "Do not stop early after the first obvious cluster",
                            "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.")
+
+    def test_ground_truth_verifier_filter(self) -> None:
+        self.assertAnchors(self.text, "SKILL.md",
+                           "Ground-Truth Verifier / Filter (Template 5D — Cross-Model Preferred)",
+                           "Isolated L3 Ground-Truth Verifier (Template 5D — Context Protection for the Master)",
+                           "compact, severity-ranked Verified Defect Ledger",
+                           "protecting the Master's context window")
+        block = self.templates["5D"]["block"]
+        self.assertAnchors(block, "Template 5D", "{ARTIFACT_PATHS}", "{IMMUTABLE_CANON_REFS}",
+                           "{PRECOMMITTED_INTENT}", "{RAW_DEFECT_REPORTS}",
+                           "Discard any misread, wrong citation, or unsupported speculation",
+                           "Merge duplicates and split complaints",
+                           "Verified Defect Ledger", "Blind Intent Echo",
+                           "Do not write a PASS/FAIL verdict, a numeric score, or praise.", "Do not edit files.")
 
     def test_targeted_protect_list(self) -> None:
         self.assertAnchors(self.text, "SKILL.md", "Targeted Protect List (Template 5C — Before Editing)",
@@ -433,9 +446,9 @@ class BottegaContractTest(unittest.TestCase):
                            "zero generic flattery, zero padding, no defects, no verdicts or scores")
 
     def test_critic_shared_contract(self) -> None:
-        for tid in ("5A", "5B", "5C"):
+        for tid in ("5A", "5B", "5C", "5D"):
             self.assertAnchors(self.templates[tid]["block"], "Template " + tid, "Do not edit files.", "{ARTIFACT_PATHS}")
-        self.assertAnchors(self.text, "SKILL.md", "Critics never decide",
+        self.assertAnchors(self.text, "SKILL.md", "Critics and verifiers never decide",
                            "observations and defects only (zero verdicts, zero scores, zero recommendations)")
 
     def test_self_distilled_intent_handoff(self) -> None:

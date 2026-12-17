@@ -112,12 +112,12 @@
     <text x="17" y="23" class="phase">PHASE 4 · EPISTEMIC AUDIT</text>
     <text x="17" y="47" class="serif">Multi-Lens Audit</text>
     <path d="M17 60H178" stroke="#E3D8C5"/>
-    <text x="17" y="82" class="key">Blind Intent Echo &amp; Defects</text>
-    <text x="17" y="113" class="key">Canon Connoisseur</text>
+    <text x="17" y="82" class="key">Recall Critics (Blind · Canon)</text>
+    <text x="17" y="113" class="key">L3 Ground-Truth Filter</text>
     <text x="17" y="144" class="key">Targeted Protect List</text>
     <rect x="16" y="161" width="162" height="41" rx="5" fill="#FDF5F3" stroke="#D9A89F"/>
     <text x="97" y="178" class="key red note" text-anchor="middle">No verdicts · Max 2 rounds</text>
-    <text x="97" y="193" class="note" text-anchor="middle">The Master arbitrates.</text>
+    <text x="97" y="193" class="note" text-anchor="middle">Master sees verified only.</text>
   </g>
 
   <g transform="translate(892 192)">

@@ -5,10 +5,11 @@ description: >-
   architecture, or audit task where generic AI prompts collapse into averaged slop. Replaces
   brittle domain checklists with five universal axioms: minimal intent-only commission separating
   canon from mutable drafts, parallel fresh-context Enthusiast and Master Guild discovery,
-  Master's Cut (adopt, prune, and Living Canon Deltas), epistemic multi-lens audit (Blind
-  Audience Intent Echo, Implementation-Blind Connoisseur, and Targeted Protect List — zero
-  verdicts or forced padding quotas), and final-turn self-distilled Intent.md handoff to fresh
-  0% sessions instead of forking context-heavy threads. Trigger ONLY when the user explicitly
+  Master's Cut (adopt, prune, and Living Canon Deltas), three-stage epistemic audit (recall-first
+  Blind Audience Intent Echo and Implementation-Blind Connoisseur extraction, isolated L3
+  Ground-Truth Verifier filtering to protect orchestrator context, and Targeted Protect List —
+  zero verdicts), and final-turn self-distilled Intent.md handoff to fresh 0% sessions instead of
+  forking context-heavy threads. Trigger ONLY when the user explicitly
   invokes /bottega or /btg, or explicitly asks to run a Bottega workshop. Do NOT auto-trigger on
   routine coding, quick bug fixes, mechanical numeric checks, simple Q&A, or pre-build go/no-go
   counseling.
@@ -42,12 +43,12 @@ By querying two orthogonal fresh lenses before work begins — a **devoted Enthu
    - Spawn two fresh, isolated subagents in parallel (zero cross-talk) to derive domain appeal hooks, authenticity dealbreakers, exaggeration lines, specialist pass order, and stripped-down intermediate checks directly for the subject.
 3. **Master's Cut (Director Takes the Reins):**
    - Never rubber-stamp either wishlist. Push back unsentimentally against real constraints, saving `charter.md` with explicit **Adopted** decisions, **Cut (with blunt rationale)** items, surfaced canon contradictions, newly proposed **Living Canon Deltas**, and pre-committed intent before execution starts.
-4. **Epistemic Multi-Lens Audit + Targeted Protect List (No Post-Hoc Author Excuses):**
+4. **Epistemic Multi-Lens Audit: Recall-First Extraction -> Isolated L3 Filter -> Protect List (No Post-Hoc Author Excuses):**
    - Never ask an author *"why did you include this?"* — LLMs invent plausible post-hoc rationalizations on demand. Split review by **what each reviewer knows**, keeping author code and excuses blocked, and returning **observations and defects only (zero verdicts, zero scores, zero recommendations)**:
-     - **Blind Audience / Defect Hunter (0% context — artifact only; NEVER receives `charter.md`):** Exhaustively hunts concrete defects plus **Blind Intent Echo** (what reads first without explanation, and what looks like removable filler). Cross-checked against pre-committed intent: *in intent + unread -> sharpen expression; not in intent + flagged as filler -> cut ruthlessly*.
-     - **Implementation-Blind Connoisseur / Domain Auditor (Canon + pre-committed intent + artifact; 0% author code/excuses):** Catches unclosed Chekhov's guns, subtle canon contradictions, and domain-native trade-off failures that a context-free viewer cannot see.
-     - **Targeted Protect List (Anti-Regression Guard):** Before modifying an artifact, extract concise load-bearing strengths (*what breaks if altered*) for the surfaces being revised so fixing defects never silently destroys what already works.
-   - **Exhaustive Without Padding Quotas:** Encourage critics to push past obvious top hits while new grounded evidence keeps surfacing — never impose forced huge count floors (which inflate misreads and bury critical defects). Arbitrate via the Master (or an independent Arbiter) with a **hard cap of 2 review/repair rounds** per gate. If a downstream pass exposes an upstream structural flaw, **discard the flawed pass and backtrack** rather than patching over it.
+     - **Recall-First Extractors (Templates 5A & 5B):** **Blind Audience / Defect Hunter (5A — 0% context, artifact only; NEVER receives `charter.md`)** runs **Blind Intent Echo** plus a full-coverage start-to-end defect sweep without stopping early; **Implementation-Blind Connoisseur (5B — Canon + pre-committed intent + artifact; 0% author code/excuses)** sweeps for unclosed Chekhov's guns, subtle canon contradictions, and domain-native trade-off failures. False positives can be filtered downstream, whereas missed real defects are gone forever — so extractors maximize coverage across the whole artifact.
+     - **Isolated L3 Ground-Truth Verifier (Template 5D — Context Protection for the Master):** Never dump noisy raw exhaustive defect lists straight into the Master (orchestrator) or author, where misreads waste context and risk hallucinated fixes. A separate read-only L3 verifier (cross-model preferred) checks raw claims against source ground truth, rejects misreads, merges duplicate/split root causes, and delivers only a **compact, severity-ranked Verified Defect Ledger** to the Master.
+     - **Targeted Protect List (Template 5C — Anti-Regression Guard):** Before modifying an artifact, extract concise load-bearing strengths (*what breaks if altered*) for the surfaces being revised so fixing defects never silently destroys what already works.
+   - The Master arbitrates only the verified ledger with a **hard cap of 2 review/repair rounds** per gate. If a downstream pass exposes an upstream structural flaw, **discard the flawed pass and backtrack** rather than patching over it.
 5. **Self-Distilled Handoff (`Intent.md`) -> Fresh 0% Session (Never Fork Heavy Sessions):**
    - Intent-driven sessions fill context fast. **Forking a context-heavy session** into the next stage triggers auto-compaction and silently dilutes original intent; **external summaries** by an outsider lose non-verbal judgment and concrete counterexamples.
    - Instead, in its **final turn** (while every nuance is alive in memory), the finishing Master **self-distills a compact ~70–100 line `Intent.md`** capturing non-verbal taste, hard-won counterexamples, adopted cuts, and honest remaining gaps.
@@ -110,22 +111,20 @@ Synthesize both interviews into `{OUTPUT_DIRECTORY}/charter.md` using Template 3
 
 ---
 
-### Phase 4 — Epistemic Multi-Lens Audit, Targeted Protect List & Arbitration
+### Phase 4 — Epistemic Multi-Lens Audit (Recall-First Extract -> Isolated L3 Filter -> Protect List)
 
-Run Phase 4 before locking a Study/Audit handoff AND before final delivery of any build. Spawn **fresh, non-fork critics in parallel** (cross-model family preferred when available; disclose single-family isolation otherwise):
+Run Phase 4 before locking a Study/Audit handoff AND before final delivery of any build. Keep all critics and verifiers in **fresh, non-fork read-only contexts** (cross-model family preferred when available; disclose single-family isolation otherwise):
 
-1. **Critic A — Blind Audience & Defect Hunter (Template 5A):**
-   - Receives **ONLY** absolute `{ARTIFACT_PATHS}` — **NEVER pass `charter.md`, author rationale, or checklists**.
-   - Returns **Blind Intent Echo** (what reads first without explanation + what looks like removable filler) and severity-ordered grounded defects. **Zero PASS/FAIL verdicts, zero scores, zero recommendations, zero forced padding quotas.**
-2. **Critic B — Implementation-Blind Connoisseur & Domain Auditor (Template 5B):**
-   - Receives `{ARTIFACT_PATHS}` + Immutable Canon + pre-committed intent from the current stage's `charter.md` (`{PRECOMMITTED_INTENT}`, `{ADOPTED_AUDIT_CRITERIA}`, plus any prior-stage `Intent.md` loaded at Entry), with **author code, process logs, and excuses blocked**.
-   - Reports unclosed Chekhov's guns, subtle canon/domain breaks, and trade-off failures — **defects and gaps only (no verdict, score, praise, or recommendations)**.
-3. **Targeted Protect List (Template 5C — Before Editing):**
-   - Before any rewrite or repair round, extract concise load-bearing strengths (each stating *what breaks if changed*) on the surfaces slated for modification so repairs never cause silent regressions.
-
-**Arbitration & Bounded Repair Loop:**
-- Critics never decide; **the Master (or an independent Arbiter)** filters trivial nitpicks and misreads, cross-checks Blind Intent Echo against pre-committed intent (unread intent -> sharpen; ungrounded filler -> cut), applies repairs while honoring the Protect List (in `--study-only` mode, repairs apply strictly to the study/audit deliverables inside `{OUTPUT_DIRECTORY}` — never the read-only production repo), and runs a fresh blind re-check on materially changed surfaces.
-- **Hard Round Cap (Max 2 Rounds):** Cap review/repair at **2 rounds** per gate. If Round 2 still reveals material defects, unverified edits, or a root structural flaw requiring upstream backtrack, **stop and escalate transparently to the Patron** with the diagnosis rather than silently looping past Round 2 or claiming unverified repairs passed.
+1. **Step 4A — Recall-First Raw Extraction (Parallel Isolated Critics):**
+   - **Critic A — Blind Audience & Defect Hunter (Template 5A):** Receives **ONLY** absolute `{ARTIFACT_PATHS}` — **NEVER pass `charter.md`, author rationale, or checklists**. Returns **Blind Intent Echo** (what reads first without explanation + what looks like removable filler) and a full-coverage, start-to-end defect sweep with exact observable evidence. **Zero PASS/FAIL verdicts, zero scores, zero praise, zero recommendations.**
+   - **Critic B — Implementation-Blind Connoisseur & Domain Auditor (Template 5B):** Receives `{ARTIFACT_PATHS}` + Immutable Canon + pre-committed intent from the current stage's `charter.md` (`{PRECOMMITTED_INTENT}`, `{ADOPTED_AUDIT_CRITERIA}`, plus any prior-stage `Intent.md` loaded at Entry), with **author code, process logs, and excuses blocked**. Sweeps end-to-end for unclosed Chekhov's guns, subtle canon/domain breaks, and trade-off failures — **defects and gaps only (no verdict, score, praise, or recommendations)**.
+   - *Context Hygiene for Raw Outputs:* When raw lists are large, route or save them under `{OUTPUT_DIRECTORY}/audit/` and pass their paths straight to Step 4B so unverified noise does not bloat the Master's context window.
+2. **Step 4B — Ground-Truth Verification Filter & Targeted Protect List (Isolated Read-Only L3s):**
+   - **Ground-Truth Verifier / Filter (Template 5D — Cross-Model Preferred):** Receives `{ARTIFACT_PATHS}`, Immutable Canon, `{PRECOMMITTED_INTENT}`, and `{RAW_DEFECT_REPORTS}` from Step 4A. Verifies every raw claim line-by-line against actual source text/media, **discards misreads and unsupported claims**, **merges duplicates/splits** sharing one root fix, preserves the Blind Intent Echo summary, and returns a **compact, severity-ranked Verified Defect Ledger** — protecting the Master's context window and eliminating confirmation bias.
+   - **Targeted Protect List (Template 5C — Before Editing):** Scoped to the `{REVISION_SURFACES}` confirmed for repair, extracts concise load-bearing strengths (each stating *what breaks if changed*) so repairs never cause silent regressions.
+3. **Step 4C — Master Arbitration & Bounded Repair Loop:**
+   - Critics and verifiers never decide; **the Master** reviews ONLY the compact **Verified Defect Ledger** + **Targeted Protect List**, cross-checks Blind Intent Echo against pre-committed intent (*in intent + unread -> sharpen expression; not in intent + flagged as filler -> cut ruthlessly*), decides `Fix / Defer / Escalate`, applies repairs honoring the Protect List (in `--study-only` mode, repairs apply strictly to the study/audit deliverables inside `{OUTPUT_DIRECTORY}` — never the read-only production repo), and runs a fresh blind re-check on materially changed surfaces.
+   - **Hard Round Cap (Max 2 Rounds):** Cap review/repair at **2 rounds** per gate. If Round 2 still reveals material defects, unverified edits, or a root structural flaw requiring upstream backtrack, **stop and escalate transparently to the Patron** with the diagnosis rather than silently looping past Round 2 or claiming unverified repairs passed.
 
 ---
 
@@ -180,5 +179,5 @@ Before closing the session, the Master executes **one final self-distillation tu
 - [ ] Phase 1 ran Enthusiast and Master Guild interviews in isolated fresh contexts in parallel without cross-talk (or verified compatibility of loaded `--from-intent` files).
 - [ ] Phase 2 saved `charter.md` with explicit `Adopted` vs. `Cut` decisions, separated Canon Contradictions from proposed `Living Canon Deltas`, and locked pre-committed intent before execution.
 - [ ] Phase 3 honored domain-native evidence rules (and local-study rights/proxy hygiene when media was gathered) and backtracked upstream instead of patching over structural flaws.
-- [ ] Phase 4 ran Blind Audience/Defect Hunter (zero `charter.md`, zero checklists/quotas/verdicts, with Blind Intent Echo) and Implementation-Blind Connoisseur/Domain Auditor in isolated fresh contexts, extracted a Targeted Protect List before revisions, bounded arbitration/repairs to max 2 rounds, and disclosed independence/media limits.
+- [ ] Phase 4 ran recall-first Blind Audience/Defect Hunter (zero `charter.md`, zero checklists/verdicts, with Blind Intent Echo) and Implementation-Blind Connoisseur in isolated fresh contexts, filtered raw claims through an isolated read-only L3 Ground-Truth Verifier (Template 5D) to protect Master context, extracted a Targeted Protect List (Template 5C) before revisions, bounded arbitration/repairs to max 2 rounds, and disclosed independence/media limits.
 - [ ] Phase 5 self-distilled a compact ~70–100 line `Intent.md` in the finishing Master's final turn (for fresh 0% handoff without heavy-thread forking), updated `charter.md` status, and reported honest remaining gaps in `{USER_LANGUAGE}`.

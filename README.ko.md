@@ -71,12 +71,11 @@ LLM에서도 착수 전에 이 두 질문을 **서로 깨끗이 격리된 컨텍
 3. **Phase 3 — 근거 기반 연구 또는 단계 실행 (+ 과감한 백트랙):**
    - 외부 자료·레퍼런스 탐색은 격리 스카우트에 맡겨 검색 잡음을 차단하고, 제작·개편·감사는 `charter.md` 순서(또는 여러 `Intent.md` 합성)대로 껍질 벗긴 중간 검증을 통과하며 진행합니다.
    - **과감한 백트랙 원칙:** 하위 단계에서 구조·인과·척도 모순이 드러나면 망가진 산출물 위에서 땜질하지 않고 즉시 폐기한 뒤 상위 단계(또는 검증된 `Intent.md` 기준 0% 새 패스)로 되돌아갑니다.
-4. **Phase 4 — 인식론적 다면 감사 & 타깃 보호 목록 *(작가 변명 금지)*:**
-   - 검수자들이 **무엇을 아는가**에 따라 역할을 갈라, **관찰과 결함만** 반환합니다(**PASS/FAIL 판정·점수·권고안·억지 개수 채우기 금지** — 새 근거가 나오는 동안 깊이 파고들되 근거가 마르면 멈춤):
-     - **검수자 A — 블라인드 관객 & 결함 사냥꾼 (컨텍스트 0% · `charter.md` 전달 금지):** 철저한 결함 사냥 + **블라인드 의도 역복원(Blind Intent Echo)**(*설명 없이 먼저 읽히는 의도 + 빼도 될 군더더기 지목*). 사전 의도와 대조해 *의도에 있었는데 못 읽히면 표현 강화, 의도에 없는데 군더더기로 지목되면 즉시 삭제*.
-     - **검수자 B — 구현-블라인드 오타쿠 & 도메인 감사자 (정전 + 사전 의도 + 산출물 · 작가 코드/변명 차단):** 안 쓰인 체호프의 총, 미묘한 정전 모순, 도메인 고유 트레이드오프 실패를 포착합니다.
-     - **타깃 보호 목록(Protect List):** 수정 착수 전, 건드릴 구간에서 **고치다가 실수로 망가뜨리면 안 되는 핵심 자산**(*바뀌면 무엇이 깨지는지* 명시)을 짧게 잠가 수정 회귀를 방지합니다.
-   - 판정은 검수자가 아니라 마스터(또는 독립 판결자)가 내리며, 게이트당 **최대 2라운드** 상한을 둡니다.
+4. **Phase 4 — 인식론적 다면 감사: 광역 추출 → L3 원문 대조 필터 → 타깃 보호 목록 *(작가 변명 금지)*:**
+   - 검수자들이 **무엇을 아는가**에 따라 역할을 갈라 **관찰과 결함만** 반환하고(**PASS/FAIL 판정·점수·권고안 금지**), 오독 노이즈로부터 **마스터(오케스트레이터)의 컨텍스트 윈도우를 보호**합니다:
+     - **Step 4A — Recall-First 광역 추출 (병렬 격리 L3):** **검수자 A — 블라인드 관객 & 결함 사냥꾼 (컨텍스트 0% · `charter.md` 전달 금지)**이 **블라인드 의도 역복원** + 문서 전 구간 결함 스캔을 수행하고, **검수자 B — 구현-블라인드 오타쿠 (정전 + 사전 의도 · 작가 코드/변명 차단)**가 안 쓰인 체호프의 총·정전 모순·도메인 트레이드오프 실패를 끝까지 훑습니다. 오독은 다음 단계에서 싸게 거를 수 있지만 놓친 결함은 복구 불가하므로 조기 종료 없이 넓게 긁습니다.
+     - **Step 4B — 원문 대조 필터 & 타깃 보호 목록 (별도 읽기 전용 L3):** 별도의 **원문 대조 검증기(`Template 5D`, 가급적 교차 모델)**가 raw 결함 목록을 원문과 대조해 오독(`X`)을 기각하고 중복(`D`)을 병합해 **압축된 검증 원장(Verified Ledger)**만 마스터에게 전달합니다. 수정 착수 전 **타깃 보호 목록(`Template 5C`)**으로 건드릴 구간의 핵심 자산(*바뀌면 무엇이 깨지는지* 명시)을 잠가 수정 회귀를 막습니다.
+   - **Step 4C — 마스터 최종 재정:** 마스터는 정제된 검증 원장과 보호 목록만 받아 사전 의도와 대조(*의도에 있었는데 못 읽히면 표현 강화, 의도에 없는데 군더더기로 지목되면 즉시 삭제*)하고 수정을 지시합니다(게이트당 **최대 2라운드** 상한).
 5. **Phase 5 — 종료 1턴 자기 증류(`Intent.md`) → 0% 새 세션 핸드오프:**
    - 무거운 세션을 억지로 포크하지 않고(자동 컴팩 → 의도 희석), 외부 요약자에도 의존하지 않습니다(비언어적 감각·반례 소실).
    - 단계가 끝나는 **마지막 1턴**에 마스터 본인이 직접 **약 70~100줄짜리 `Intent.md`**로 비언어적 미감, 실전 반례(*"왜 가짜가 되는가"*), 채택된 절삭 기준, 열린 이음매를 자기 증류합니다. 다음 단계는 **컨텍스트 0% 새 세션**이 이 `Intent.md`를 맨 위에 읽고 출발하며, 독립 연구·감사 여러 폴더의 `Intent.md` + `charter.md`를 한 제작 세션에 합성할 수도 있습니다(`--from-intent`).
@@ -120,7 +119,7 @@ Inspect only the artifacts below:
 
 Perform two tasks strictly from observable evidence:
 1. Blind Intent Echo: Without any explanation from the author, state in 3 concise lines what draws attention first and what intent or feeling the work actually communicates; then point out concrete elements whose purpose is unclear or that could be removed without weakening the work.
-2. Exhaustive Defect Hunt: List every concrete defect — anything broken, contradictory, out-of-scale, unsupported by evidence, or collapsing believability — ordered from most severe to least severe, citing exact observable evidence for each. Push past the first obvious issues while genuinely new grounded evidence keeps surfacing, and stop once real evidence runs dry rather than padding or splitting earlier points.
+2. Recall-First Exhaustive Defect Hunt: Sweep every section of the artifacts from start to finish and list every concrete defect — anything broken, contradictory, out-of-scale, unsupported by evidence, or collapsing believability — ordered roughly from most severe to least severe, citing exact observable evidence for each. Do not stop early after the first obvious cluster; missing a real defect is worse than flagging a borderline one, because a downstream verifier will check every claim against source ground truth. Still do not split one root cause into redundant duplicates.
 
 Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations. Do not edit files.
 ```
@@ -143,7 +142,7 @@ Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommen
 
 Bottega 스킬 코어는 [`skill/bottega/`](./skill/bottega/) 아래 **검사 가능한 평문 파일 2개**뿐입니다 *(영상 본래 매체 레퍼런스 공부 시에는 영상 모달 지원 호스트나 `ffmpeg` 같은 로컬 미디어 도구가 추가로 필요하며, 미지원 환경에서는 정적 사진으로 억지 추정하지 않고 한계를 명시합니다)*:
 - [`SKILL.md`](./skill/bottega/SKILL.md) — 5대 보편 위임 공리, 3종 실행 모드(`--study-only` / `--from-intent` / Full Workshop), 선택적 도메인 렌즈(비주얼·영상 프록시 위생 / 내러티브·시스템), 크로스 에이전트 격리 규칙
-- [`references/prompt_templates.md`](./skill/bottega/references/prompt_templates.md) — `{USER_LANGUAGE}` 현지화 9종 템플릿(`1`, `2A`, `2B`, `3`, `4`, `5A`, `5B`, `5C`, `6`): 최소 의뢰 · 이중 탐색 · 마스터 절삭 · 근거 스카우트 · 블라인드 의도 역복원+결함 사냥 · 오타쿠 감사 · 타깃 보호 목록 · 자기 증류 `Intent.md` 핸드오프
+- [`references/prompt_templates.md`](./skill/bottega/references/prompt_templates.md) — `{USER_LANGUAGE}` 현지화 10종 템플릿(`1`, `2A`, `2B`, `3`, `4`, `5A`, `5B`, `5C`, `5D`, `6`): 최소 의뢰 · 이중 탐색 · 마스터 절삭 · 근거 스카우트 · 광역 블라인드/오타쿠 비평가 · L3 원문 대조 필터 · 타깃 보호 목록 · 자기 증류 `Intent.md` 핸드오프
 
 **Claude Code**에서는 플러그인 매니페스트로 바로 설치하거나, 로컬 체크아웃에서 설치 스크립트를 실행할 수 있습니다:
 

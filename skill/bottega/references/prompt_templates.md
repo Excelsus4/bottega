@@ -24,6 +24,7 @@ Use these templates when executing the `bottega` skill. Replace every `{PLACEHOL
 - `{ARTIFACT_PATHS}`: Exact absolute paths to the produced artifacts, drafts, study notes, or inspection proxies under review.
 - `{ADOPTED_AUDIT_CRITERIA}`: Only the Master's adopted Specialist criteria, Enthusiast dealbreakers/exaggeration lines, and real target constraints from `charter.md`.
 - `{REVISION_SURFACES}`: The specific scenes, modules, or artifact sections slated for repair where regressions must be prevented.
+- `{RAW_DEFECT_REPORTS}`: Absolute file paths (or raw text) of the unverified defect lists and Blind Intent Echo produced by Critics A and B in Step 4A.
 - `{HANDOFF_SUMMARY}`: Concise 4–8 line executive summary of the self-distilled `{OUTPUT_DIRECTORY}/Intent.md` (~70–100 lines written to disk) for the user delivery report.
 - `{KEY_DISCOVERIES_OR_DELIVERABLES}`: Concise summary of verified findings or deliverables in `{USER_LANGUAGE}`.
 - `{REPAIR_SUMMARY}`: Summary of blind-review defects fixed, Protect-List guards respected, critic independence mode, and re-verification status in `{USER_LANGUAGE}`.
@@ -139,7 +140,7 @@ Hard rules:
 
 ## Template 5A — Blind Audience & Defect Hunter Prompt (Clean Fresh Critic A)
 
-*(Send to an isolated fresh-context critic — cross-model preferred. Pass ZERO checklists, ZERO `charter.md`, ZERO parenthetical examples, ZERO forced count floors, and forbid verdicts, scores, praise, or recommendations.)*
+*(Send to an isolated fresh-context critic — cross-model preferred. Pass ZERO checklists, ZERO `charter.md`, ZERO parenthetical examples, and forbid verdicts, scores, praise, or recommendations. Optimize for recall across the entire artifact; an isolated L3 verifier filters false positives in Step 4B.)*
 
 ```text
 Respond in {USER_LANGUAGE}.
@@ -149,7 +150,7 @@ Inspect only the artifacts below:
 
 Perform two tasks strictly from observable evidence:
 1. Blind Intent Echo: Without any explanation from the author, state in 3 concise lines what draws attention first and what intent or feeling the work actually communicates; then point out concrete elements whose purpose is unclear or that could be removed without weakening the work.
-2. Exhaustive Defect Hunt: List every concrete defect — anything broken, contradictory, out-of-scale, unsupported by evidence, or collapsing believability — ordered from most severe to least severe, citing exact observable evidence for each. Push past the first obvious issues while genuinely new grounded evidence keeps surfacing, and stop once real evidence runs dry rather than padding or splitting earlier points.
+2. Recall-First Exhaustive Defect Hunt: Sweep every section of the artifacts from start to finish and list every concrete defect — anything broken, contradictory, out-of-scale, unsupported by evidence, or collapsing believability — ordered roughly from most severe to least severe, citing exact observable evidence for each. Do not stop early after the first obvious cluster; missing a real defect is worse than flagging a borderline one, because a downstream verifier will check every claim against source ground truth. Still do not split one root cause into redundant duplicates.
 
 Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations. Do not edit files.
 ```
@@ -158,7 +159,7 @@ Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommen
 
 ## Template 5B — Implementation-Blind Connoisseur & Domain Auditor Prompt (Clean Fresh Critic B)
 
-*(Send in parallel to a second isolated fresh-context critic with zero shared context with Critic A. Supply Canon and pre-committed intent, but block author code, logs, and excuses.)*
+*(Send in parallel to a second isolated fresh-context critic with zero shared context with Critic A. Supply Canon and pre-committed intent, but block author code, logs, and excuses. Optimize for full-coverage recall; Step 4B verifies raw claims.)*
 
 ```text
 Respond in {USER_LANGUAGE}.
@@ -178,7 +179,7 @@ Pre-Committed Intent & Adopted Criteria:
 {PRECOMMITTED_INTENT}
 {ADOPTED_AUDIT_CRITERIA}
 
-Report every unclosed Chekhov's gun, canon or domain contradiction, authenticity break, readability collapse at target scale, or structural trade-off failure — ordered by severity with exact observable evidence. Push past obvious top hits while genuinely new grounded issues remain, and stop once real evidence runs dry.
+Sweep the entire scope from start to finish and report every unclosed Chekhov's gun, canon or domain contradiction, authenticity break, readability collapse at target scale, or structural trade-off failure — ordered roughly by severity with exact observable evidence. Do not stop early after the first obvious cluster; a downstream verifier will filter false positives, whereas missed real defects cannot be recovered.
 Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations. Do not edit files.
 ```
 
@@ -186,7 +187,7 @@ Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommen
 
 ## Template 5C — Targeted Protect-List Guard Prompt (Anti-Regression Before Revision)
 
-*(Run before modifying an artifact — either in a fresh subagent or immediately after locking defects — scoped to the surfaces being revised so repairs do not destroy load-bearing strengths.)*
+*(Run in an isolated read-only subagent before modifying an artifact — scoped to the surfaces slated for revision so repairs do not destroy load-bearing strengths.)*
 
 ```text
 Respond in {USER_LANGUAGE}.
@@ -202,6 +203,38 @@ Surfaces Slated for Revision:
 Identify the load-bearing strengths that revisions MUST NOT accidentally break or dilute.
 For each item, cite exact observable evidence (file, line, quote, or frame) and state concretely what breaks if that element is altered or removed.
 Keep the list concise and high-signal — zero generic flattery, zero padding, no defects, no verdicts or scores. Do not edit files.
+```
+
+---
+
+## Template 5D — Ground-Truth Verifier & Defect Filter Prompt (Clean Isolated L3 Verifier)
+
+*(Run in a separate read-only L3 subagent — cross-model from Step 4A preferred — to filter misreads and duplicates before anything enters the Master's context window.)*
+
+```text
+Respond in {USER_LANGUAGE}.
+
+Verify the raw defect reports below directly against the primary artifacts and canon so the Master receives only grounded, deduplicated defects without raw noise:
+
+Artifacts:
+{ARTIFACT_PATHS}
+
+Immutable Canon:
+{IMMUTABLE_CANON_REFS}
+
+Pre-Committed Intent:
+{PRECOMMITTED_INTENT}
+
+Raw Defect Reports (Step 4A):
+{RAW_DEFECT_REPORTS}
+
+Verification rules:
+1. Check every raw claim directly against observable ground truth in the artifacts and canon.
+2. Discard any misread, wrong citation, or unsupported speculation (report only the rejected count and top rejection reasons briefly — do not echo noisy rejected claims in full).
+3. Merge duplicates and split complaints that share a single root fix into one unified issue, keeping all supporting evidence citations.
+4. Return: (a) Critic A's Blind Intent Echo summary verbatim, and (b) a compact Verified Defect Ledger ordered strictly from most severe to least severe (High / Medium / Minor) with exact observable citations and root fix target.
+
+Do not write a PASS/FAIL verdict, a numeric score, or praise. Do not edit files.
 ```
 
 ---
