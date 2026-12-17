@@ -24,11 +24,11 @@ set -euo pipefail
 # --- product metadata ---
 SKILL_NAME="bottega"
 DISPLAY_NAME="Bottega"
-PLUGIN_VERSION="0.1.0"
-PLUGIN_DESCRIPTION="Self-deriving craft workshop: enthusiast and guild discovery, director cut, native reference study, staged craft, and dual blind review."
-PROMPT_1="Run a Bottega reference study before I start building this asset"
-PROMPT_2="Use Bottega to derive domain standards, gather references, and build with dual blind review"
-PROMPT_3="Start a Bottega workshop session with clean discovery and a forkable study checkpoint"
+PLUGIN_VERSION="0.2.0"
+PLUGIN_DESCRIPTION="Intent-preserving delegation workshop: enthusiast and guild discovery, director cut, blind intent audit, and self-distilled Intent.md."
+PROMPT_1="Run Bottega to derive domain standards and self-distill an Intent.md before building"
+PROMPT_2="Start a Bottega workshop from my Intent.md with blind intent audit and a Protect List"
+PROMPT_3="Audit this draft with Bottega using blind audience and domain connoisseur lenses"
 
 TARGET="auto"
 AGY_MODE="plugin"
@@ -115,8 +115,18 @@ remove_dest() {
   esac
   if [ -d "$1" ] && [ ! -L "$1" ]; then
     dest_real="$(cd "$1" && pwd)"
-    case "$SOURCE" in
-      "$dest_real"|"$dest_real"/*)
+    if [ "$dest_real" -ef "$SOURCE" ]; then
+      echo "error: refusing to remove destination overlapping source checkout: $1" >&2; exit 1
+    fi
+    src_cmp="$SOURCE"
+    dest_cmp="$dest_real"
+    case "$(uname -s 2>/dev/null || true)" in
+      MINGW*|MSYS*|CYGWIN*)
+        src_cmp="$(printf '%s' "$SOURCE" | tr '[:upper:]' '[:lower:]')"
+        dest_cmp="$(printf '%s' "$dest_real" | tr '[:upper:]' '[:lower:]')" ;;
+    esac
+    case "$src_cmp" in
+      "$dest_cmp"|"$dest_cmp"/*)
         echo "error: refusing to remove destination overlapping source checkout: $1" >&2; exit 1 ;;
     esac
   fi
@@ -172,6 +182,9 @@ for t in $TARGETS; do
         log "[claude] command -> $cmd_dest"
         if [ -d "$cmd_dest" ] && [ ! -L "$cmd_dest" ]; then
           echo "error: refusing to overwrite directory: $cmd_dest" >&2; exit 1
+        fi
+        if [ -e "$cmd_dest" ] && [ "$cmd_dest" -ef "$cmd_src" ]; then
+          echo "error: refusing to overwrite source command file in place: $cmd_dest" >&2; exit 1
         fi
         if [ -L "$cmd_dest" ] || [ -e "$cmd_dest" ]; then run rm -f "$cmd_dest"; fi
         run cp -f "$cmd_src" "$cmd_dest"

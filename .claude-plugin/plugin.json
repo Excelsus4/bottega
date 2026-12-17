@@ -1,7 +1,7 @@
 {
   "name": "bottega",
-  "version": "0.1.0",
-  "description": "Self-deriving craft workshop: enthusiast and guild discovery, director cut, native reference study, staged craft, and dual blind review.",
+  "version": "0.2.0",
+  "description": "Intent-preserving delegation workshop: enthusiast and guild discovery, director cut, blind intent audit, and self-distilled Intent.md.",
   "author": {
     "name": "Excelsus4",
     "url": "https://github.com/Excelsus4"
@@ -10,8 +10,8 @@
   "repository": "https://github.com/Excelsus4/bottega",
   "license": "MIT",
   "keywords": [
+    "delegation-philosophy",
     "craft-workflow",
-    "reference-study",
     "ai-agents",
     "claude-code",
     "agent-skills"

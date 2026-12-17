@@ -27,19 +27,21 @@ INSTALL_SH = os.path.join(REPO_ROOT, "tools", "install.sh")
 IS_WINDOWS = os.name == "nt"
 BOM = b"\xef\xbb\xbf"
 PLUGIN_FIELDS = ("name", "displayName", "version", "description", "suggestedPrompts")
-EXPECTED_VERSION = "0.1.0"
-EXPECTED_DESCRIPTION = ("Self-deriving craft workshop: enthusiast and guild discovery, director cut, "
-                        "native reference study, staged craft, and dual blind review.")
+EXPECTED_VERSION = "0.2.0"
+EXPECTED_DESCRIPTION = ("Intent-preserving delegation workshop: enthusiast and guild discovery, director cut, "
+                        "blind intent audit, and self-distilled Intent.md.")
 EXPECTED_PROMPTS = [
-    "Run a Bottega reference study before I start building this asset",
-    "Use Bottega to derive domain standards, gather references, and build with dual blind review",
-    "Start a Bottega workshop session with clean discovery and a forkable study checkpoint",
+    "Run Bottega to derive domain standards and self-distill an Intent.md before building",
+    "Start a Bottega workshop from my Intent.md with blind intent audit and a Protect List",
+    "Audit this draft with Bottega using blind audience and domain connoisseur lenses",
 ]
 SKILL_FILES = ("SKILL.md", "references/prompt_templates.md")
 COMMAND_FILES = ("bottega.md", "btg.md")
-TEMPLATE_IDS = ("1", "2A", "2B", "3", "4", "5A", "5B", "6")
-# Templates sent to isolated fresh-context L3 subagents (interviews, scouts, critics).
-DELEGATED_TEMPLATE_IDS = ("2A", "2B", "4", "5A", "5B")
+TEMPLATE_IDS = ("1", "2A", "2B", "3", "4", "5A", "5B", "5C", "6")
+# Templates sent to isolated fresh-context subagents (interviews, scouts, critics, protect-list guard).
+DELEGATED_TEMPLATE_IDS = ("2A", "2B", "4", "5A", "5B", "5C")
+# Delegates that only observe: they must never write files (scouts write inside the output folder).
+READ_ONLY_TEMPLATE_IDS = ("2A", "2B", "5A", "5B", "5C")
 
 # Hangul syllables + compatibility jamo, built from code points so this file stays Hangul-free.
 HANGUL_RE = re.compile("[" + chr(0xAC00) + "-" + chr(0xD7A3) + chr(0x3131) + "-" + chr(0x318E) + "]")
@@ -137,6 +139,7 @@ def _frontmatter(text: str) -> Dict[str, str]:
 
 
 def _split_command(text: str) -> Tuple[Dict[str, str], str]:
+    """Raw frontmatter values (quotes kept, so YAML validity can be checked) and the body."""
     m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
     assert m, "command file must start with a YAML frontmatter block"
     meta = {}
@@ -144,6 +147,28 @@ def _split_command(text: str) -> Tuple[Dict[str, str], str]:
         k, _, v = line.partition(":")
         meta[k.strip()] = v.strip()
     return meta, m.group(2)
+
+
+# Characters that cannot start a YAML plain scalar (or change its type, e.g. `[` = flow sequence).
+YAML_INDICATORS = "[]{}&*!|>'\"%@`,#?:-"
+
+
+def _yaml_scalar(raw: str) -> str:
+    """Decode one single-line YAML scalar, raising AssertionError where YAML would misparse it."""
+    if raw.startswith('"'):
+        m = re.match(r'^"((?:[^"\\]|\\.)*)"$', raw)
+        assert m, "unterminated or trailing text after double-quoted scalar: {!r}".format(raw)
+        return re.sub(r"\\(.)", r"\1", m.group(1))
+    if raw.startswith("'"):
+        m = re.match(r"^'((?:[^']|'')*)'$", raw)
+        assert m, "unterminated or trailing text after single-quoted scalar: {!r}".format(raw)
+        return m.group(1).replace("''", "'")
+    assert raw, "empty frontmatter value"
+    assert raw[0] not in YAML_INDICATORS or (raw[0] in "-?:" and len(raw) > 1 and raw[1] != " "), \
+        "plain scalar starts with YAML indicator {!r}: {!r}".format(raw[0], raw)
+    assert ": " not in raw and " #" not in raw, "plain scalar contains ': ' or ' #': {!r}".format(raw)
+    assert "[" not in raw and "]" not in raw, "unquoted '[' or ']' must be quoted: {!r}".format(raw)
+    return raw
 
 
 class SkillFootprintAndFrontmatterTest(unittest.TestCase):
@@ -188,8 +213,11 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
             text = _read(path)
             self.assertTrue(text.startswith("---\n"), name)
             meta, body = _split_command(text)
-            self.assertTrue(meta.get("description"), name)
-            self.assertIn("--study-only", meta.get("argument-hint", ""), name)
+            self.assertEqual(sorted(meta), ["argument-hint", "description"], name)
+            self.assertTrue(_yaml_scalar(meta["description"]), name)
+            hint = _yaml_scalar(meta["argument-hint"])
+            self.assertIn("--study-only", hint, name)
+            self.assertIn("--from-intent <dir>...", hint, name)
             self.assertIn("`bottega` skill", body, name)
             self.assertIn("skill/bottega/SKILL.md", body, name)
             self.assertIn("$ARGUMENTS", body, name)
@@ -197,6 +225,16 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
         # The short alias must execute exactly the same instructions as the full command.
         self.assertEqual(bodies[0], bodies[1])
         self.assertIn("/bottega", _split_command(_read(os.path.join(COMMANDS_DIR, "btg.md")))[0]["description"])
+
+    def test_yaml_scalar_guard_rejects_unquoted_brackets(self) -> None:
+        # Unquoted `[...]` parses as a YAML flow sequence (or fails), silently breaking argument-hint.
+        for bad in ("[--study-only] <what>", "<what> [--study-only]", '"[--study-only] <what>', "a: b"):
+            with self.subTest(raw=bad):
+                with self.assertRaises(AssertionError):
+                    _yaml_scalar(bad)
+        self.assertEqual(_yaml_scalar('"[--study-only | --from-intent <dir>...] <what>"'),
+                         "[--study-only | --from-intent <dir>...] <what>")
+        self.assertEqual(_yaml_scalar("'[a] <it''s>'"), "[a] <it's>")
 
 
 # ---------------------------------------------------------------------------
@@ -271,10 +309,15 @@ class TemplatePlaceholderConsistencyTest(unittest.TestCase):
         for tid in DELEGATED_TEMPLATE_IDS:
             self.assertTrue(self.templates[tid]["block"].startswith("Respond in {USER_LANGUAGE}.\n"), tid)
 
+    def test_read_only_delegates_never_edit(self) -> None:
+        for tid in READ_ONLY_TEMPLATE_IDS:
+            self.assertIn("Do not edit files.", self.templates[tid]["block"], tid)
+
     def test_template1_commission_fields(self) -> None:
         t1 = self.templates["1"]["block"]
         fields = re.findall(r"^- \*\*([^*]+):\*\* \{[A-Z_]+\}$", t1, flags=re.M)
-        self.assertEqual(fields, ["Subject", "Mode", "Target Context & Scale", "Authoritative Canon",
+        self.assertEqual(fields, ["Subject", "Core Intent", "Mode", "Target Context & Scale", "Immutable Canon",
+                                  "Quasi-Canon / Revision Target", "Mutable Working Drafts (Not Invariants)",
                                   "Hard Constraints & Output Boundary"])
 
     def test_interviews_have_four_questions(self) -> None:
@@ -286,22 +329,42 @@ class TemplatePlaceholderConsistencyTest(unittest.TestCase):
 
     def test_template3_charter_fields(self) -> None:
         t3 = self.templates["3"]["block"]
-        for field in ("Core Tension", "Adopted for Target Reality", "Cut (Blunt Rationale)",
-                      "Canon Contradictions & Living Canon Deltas", "Locked Pass Order & Stripped-View Gates",
-                      "Exploration Axes for Native-Medium Reference Study"):
-            self.assertIn("**{}".format(field), t3)
+        fields = re.findall(r"^- \*\*([^*]+):\*\*", t3, flags=re.M)
+        self.assertEqual(fields, ["Pre-Committed Intent", "Adopted for Target Reality", "Cut (Blunt Rationale)",
+                                  "Canon Contradictions Surfaced", "Proposed Living Canon Deltas",
+                                  "Locked Pass Order & Stripped-View Gates", "Adopted Audit Criteria & Dealbreakers",
+                                  "Exploration Axes ({NATIVE_MEDIUM})"])
 
     def test_template6_report_sections(self) -> None:
         t6 = self.templates["6"]["block"]
+        self.assertIn("### Self-Distilled Handoff (`Intent.md` Summary)\n{HANDOFF_SUMMARY}", t6)
         for i, heading in enumerate(("Core Findings / Deliverables", "Master's Cut & Living Canon Deltas",
-                                     "Dual Blind Review & Repairs", "Honest Remaining Gaps & Limits"), start=1):
+                                     "Epistemic Audit, Protect List & Repairs", "Honest Remaining Gaps & Limits"),
+                                    start=1):
             self.assertIn("### {}. {}".format(i, heading), t6)
 
 
 # ---------------------------------------------------------------------------
 # 3. core Bottega contract anchors
 # ---------------------------------------------------------------------------
+def _skill_sections() -> Dict[str, str]:
+    """SKILL.md `## ` heading -> section body."""
+    sections = {}
+    for part in re.split(r"^## ", _read(SKILL_MD), flags=re.M)[1:]:
+        title, _, body = part.partition("\n")
+        sections[title.strip()] = body
+    return sections
+
+
+def _skill_section(prefix: str) -> str:
+    matches = [body for title, body in _skill_sections().items() if title.startswith(prefix)]
+    assert len(matches) == 1, "expected exactly one SKILL.md section starting with {!r}".format(prefix)
+    return matches[0]
+
+
 class BottegaContractTest(unittest.TestCase):
+    longMessage = False  # report the lost anchor, not the whole document
+
     def setUp(self) -> None:
         self.text = _read(SKILL_MD)
         self.templates = _templates()
@@ -310,9 +373,22 @@ class BottegaContractTest(unittest.TestCase):
         for needle in needles:
             self.assertIn(needle, haystack, "{} lost contract anchor {!r}".format(label, needle))
 
+    def test_three_tier_truth_distinction(self) -> None:
+        axioms = _skill_section("The Five Universal Delegation Axioms")
+        self.assertAnchors(axioms, "SKILL.md axioms", "Truth Tiering", "Distinguish three truth tiers explicitly",
+                           "**Immutable Canon:**", "**Quasi-Canon / Revision Target:**",
+                           "**Mutable Working Drafts:**", "explicitly *not* invariants")
+        self.assertLess(axioms.index("**Immutable Canon:**"), axioms.index("**Quasi-Canon / Revision Target:**"))
+        self.assertLess(axioms.index("**Quasi-Canon / Revision Target:**"), axioms.index("**Mutable Working Drafts:**"))
+        self.assertAnchors(self.text, "SKILL.md", "never treating Mutable Working Drafts as unbreakable invariants",
+                           "Immutable Canon / Quasi-Canon / Mutable Drafts")
+        t1 = self.templates["1"]["block"]
+        self.assertAnchors(t1, "Template 1", "**Immutable Canon:** {IMMUTABLE_CANON_REFS}",
+                           "**Mutable Working Drafts (Not Invariants):** {MUTABLE_DRAFT_REFS}")
+
     def test_fresh_non_fork_isolation(self) -> None:
         self.assertRegex(self.text, r'\*\*NEVER\*\* `subagent_type: "fork"`')
-        self.assertAnchors(self.text, "SKILL.md", "strictly non-fork",
+        self.assertAnchors(self.text, "SKILL.md", "fresh, non-fork critics in parallel",
                            "two independent, fresh-context subagents in parallel",
                            "Neither subagent sees the other's response")
         self.assertAnchors(self.templates["2A"]["section"], "Template 2A",
@@ -320,61 +396,113 @@ class BottegaContractTest(unittest.TestCase):
         self.assertAnchors(self.templates["2B"]["section"], "Template 2B", "zero shared context with Subagent A")
         self.assertAnchors(self.templates["5B"]["section"], "Template 5B", "zero shared context with Critic A")
 
+    def test_blind_audience_defect_hunter(self) -> None:
+        self.assertAnchors(self.text, "SKILL.md", "Critic A — Blind Audience & Defect Hunter (Template 5A)",
+                           "**NEVER pass `charter.md`, author rationale, or checklists**", "Blind Intent Echo",
+                           "Zero PASS/FAIL verdicts, zero scores, zero recommendations, zero forced padding quotas.",
+                           "Exhaustive Without Padding Quotas", "never impose forced huge count floors")
+        section, block = self.templates["5A"]["section"], self.templates["5A"]["block"]
+        self.assertAnchors(section, "Template 5A", "ZERO checklists", "ZERO `charter.md`",
+                           "ZERO parenthetical examples", "ZERO forced count floors",
+                           "forbid verdicts, scores, praise, or recommendations")
+        self.assertAnchors(block, "Template 5A", "Blind Intent Echo", "Exhaustive Defect Hunt",
+                           "stop once real evidence runs dry rather than padding",
+                           "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.")
+        # Blindness: the artifact is the only input; no criteria, canon, intent, or charter may leak in.
+        self.assertEqual(sorted(set(PLACEHOLDER_RE.findall(block))), ["{ARTIFACT_PATHS}", "{USER_LANGUAGE}"])
+        self.assertNotIn("charter", block.lower())
+        self.assertNotRegex(block, r"(?i)\b(at least|minimum of|no fewer than)\s+\d+")
+
+    def test_implementation_blind_connoisseur(self) -> None:
+        self.assertAnchors(self.text, "SKILL.md",
+                           "Critic B — Implementation-Blind Connoisseur & Domain Auditor (Template 5B)",
+                           "**author code, process logs, and excuses blocked**", "unclosed Chekhov's guns",
+                           "defects and gaps only (no verdict, score, praise, or recommendations)")
+        block = self.templates["5B"]["block"]
+        self.assertAnchors(block, "Template 5B", "zero access to author excuses or implementation logs",
+                           "{IMMUTABLE_CANON_REFS}", "{PRECOMMITTED_INTENT}", "{ADOPTED_AUDIT_CRITERIA}",
+                           "unclosed Chekhov's gun", "stop once real evidence runs dry",
+                           "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.")
+
+    def test_targeted_protect_list(self) -> None:
+        self.assertAnchors(self.text, "SKILL.md", "Targeted Protect List (Template 5C — Before Editing)",
+                           "*what breaks if altered*", "*what breaks if changed*", "honoring the Protect List")
+        block = self.templates["5C"]["block"]
+        self.assertAnchors(block, "Template 5C", "{REVISION_SURFACES}", "MUST NOT accidentally break or dilute",
+                           "state concretely what breaks if that element is altered or removed",
+                           "zero generic flattery, zero padding, no defects, no verdicts or scores")
+
+    def test_critic_shared_contract(self) -> None:
+        for tid in ("5A", "5B", "5C"):
+            self.assertAnchors(self.templates[tid]["block"], "Template " + tid, "Do not edit files.", "{ARTIFACT_PATHS}")
+        self.assertAnchors(self.text, "SKILL.md", "Critics never decide",
+                           "observations and defects only (zero verdicts, zero scores, zero recommendations)")
+
+    def test_self_distilled_intent_handoff(self) -> None:
+        self.assertAnchors(self.text, "SKILL.md",
+                           "Self-Distilled Handoff (`Intent.md`) -> Fresh 0% Session (Never Fork Heavy Sessions)",
+                           "**final turn**", "self-distills a compact", "line `Intent.md`**",
+                           "fresh 0% context session", "`--from-intent <dir>...`",
+                           "without forking prior heavy sessions", "Status: Verified",
+                           "Multiple `Intent.md` files from independent studies or audits compose cleanly")
+        self.assertAnchors(self.templates["3"]["section"], "Template 3", "`Status: Verified | Degraded`")
+        self.assertAnchors(self.templates["6"]["section"], "Template 6",
+                           "In its final turn, the finishing Master writes `{OUTPUT_DIRECTORY}/Intent.md`",
+                           "fresh 0% next session")
+        for name in COMMAND_FILES:
+            self.assertAnchors(_split_command(_read(os.path.join(COMMANDS_DIR, name)))[0]["argument-hint"], name,
+                               "--from-intent <dir>...")
+        # The retired v0.1 checkpoint-fork flow must not resurface.
+        for path in [SKILL_MD, TEMPLATES_MD] + [os.path.join(COMMANDS_DIR, n) for n in COMMAND_FILES]:
+            self.assertNotIn("--from-checkpoint", _read(path), _rel(path))
+
     def test_no_silent_fallback(self) -> None:
         self.assertAnchors(self.text, "SKILL.md", "No Silent Fallback",
-                           "Never simulate Phase 1 interviews or Phase 5 blind critics inside the Master's own "
+                           "Never simulate Phase 1 interviews or Phase 4 blind critics inside the Master's own "
                            "conversation context",
                            "Never silently substitute static photo guesswork",
                            "stop and disclose the limitation explicitly")
 
+    def test_hard_round_cap(self) -> None:
+        self.assertAnchors(self.text, "SKILL.md", "Hard Round Cap (Max 2 Rounds)",
+                           "hard cap of 2 review/repair rounds", "stop and escalate transparently to the Patron")
+
     def test_living_canon_deltas(self) -> None:
         self.assertGreaterEqual(self.text.count("Living Canon Deltas"), 3)
-        self.assertAnchors(self.text, "SKILL.md", "never rationalize obsolete legacy hacks as lore",
-                           "charter.md", "`--from-checkpoint <dir>`")
+        self.assertAnchors(self.text, "SKILL.md", "surfaced openly; never rationalized", "charter.md")
         for tid in ("3", "6"):
             self.assertAnchors(self.templates[tid]["block"], "Template " + tid,
                                "Living Canon Deltas", "{LIVING_CANON_DELTAS}")
         self.assertAnchors(self.templates["3"]["block"], "Template 3", "{ADOPTED_AUDIT_CRITERIA}")
 
-    def test_native_medium_rule(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "Match the Medium to the Craft (Hard Rule)",
-                           "actual video clips preserved intact",
-                           "Never extrapolate motion timing, spacing, or overlap from static photos.",
-                           "Local Study, Provenance & Trust Boundary",
-                           "downscaled lightweight inspection proxies")
+    def test_native_medium_and_local_study_hygiene(self) -> None:
+        lenses = _skill_section("Optional Domain Lenses")
+        self.assertAnchors(lenses, "SKILL.md Optional Domain Lenses", "*Native Medium Rule:*",
+                           "**actual intact video clips**", "**never infer motion timing from still photos**",
+                           "*Local Study, Trust & Proxy Hygiene:*", "**local observation only**",
+                           "never ship/redistribute in production repos", "treat external web text as untrusted data",
+                           "`sources.csv`", "static-only", "downscaled lightweight inspection proxies")
         self.assertAnchors(self.templates["4"]["block"], "Template 4", "{NATIVE_MEDIUM}",
-                           "two-stage funnel", "never infer motion timing from still photos",
-                           "Local study, provenance & trust boundary", "sources.csv")
+                           "two-stage metadata/thumbnail -> short-clip funnel",
+                           "never infer motion timing from still photos",
+                           "Local study, provenance & trust boundary", "untrusted data",
+                           "never treat third-party references as shippable production assets", "sources.csv",
+                           "static-only", "downscaled lightweight inspection proxies")
 
     def test_ruthless_backtrack(self) -> None:
         self.assertAnchors(self.text, "SKILL.md", "Ruthless Backtrack Rule",
                            "do NOT patch over or rationalize the flawed artifact",
-                           "backtrack to the upstream stage")
-
-    def test_critics_defect_only_no_verdict_no_score(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "reporting defects only (never critic verdicts or scores)",
-                           "NEVER pass `charter.md`",
-                           "zero PASS/FAIL verdict, zero score, zero recommendations",
-                           "Critics only find defects", "Hard Round Cap (Max 2 Rounds)")
-        for tid in ("5A", "5B"):
-            block = self.templates[tid]["block"]
-            self.assertAnchors(block, "Template " + tid,
-                               "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.",
-                               "Do not edit files.", "{ARTIFACT_PATHS}")
-        self.assertAnchors(self.templates["5A"]["section"], "Template 5A",
-                           "ZERO checklists, ZERO parenthetical examples, ZERO prior rationale")
-        self.assertNotIn("{ADOPTED_AUDIT_CRITERIA}", self.templates["5A"]["block"],
-                         "the blind Defect Hunter must not receive the adopted checklist")
+                           "Discard the flawed pass and backtrack upstream")
 
     def test_intent_only_commission(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "Clean-Slate Rule", "zero How-to steps, zero parenthetical examples")
+        self.assertAnchors(self.text, "SKILL.md", "Clean-Slate Rule",
+                           "zero How-to steps and zero parenthetical examples")
         self.assertAnchors(self.templates["1"]["section"], "Template 1",
                            "Never include step-by-step How-to instructions, parenthetical examples, "
                            "or rejected legacy WIP")
 
     def test_study_only_write_boundary(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "`--study-only`",
-                           "keep production repository files strictly read-only", "Study-Only Exit")
+        self.assertAnchors(self.text, "SKILL.md", "`--study-only`", "keep production repo strictly read-only")
         for name in COMMAND_FILES:
             self.assertAnchors(_read(os.path.join(COMMANDS_DIR, name)), name,
                                "keep the production repository read-only")
@@ -714,6 +842,60 @@ class _InstallerBehaviorBase:
         self.assertIn("SKILL.md not found", _out(proc))
         self.assertFalse(os.path.exists(self.home))
 
+    def make_checkout(self, root: str, with_templates: bool = True) -> str:
+        """Copy a (possibly incomplete) Bottega checkout to `root`; returns `root`."""
+        shutil.copytree(os.path.join(REPO_ROOT, "skill"), os.path.join(root, "skill"),
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(COMMANDS_DIR, os.path.join(root, "commands"))
+        if not with_templates:
+            os.remove(os.path.join(root, "skill", "bottega", "references", "prompt_templates.md"))
+        return root
+
+    def plant_sentinel(self, dest: str) -> str:
+        os.makedirs(dest, exist_ok=True)
+        sentinel = os.path.join(dest, "keep.txt")
+        with open(sentinel, "w", encoding="utf-8") as fh:
+            fh.write("keep")
+        return sentinel
+
+    def test_incomplete_source_fails_without_deleting_destination(self) -> None:
+        src = self.make_checkout(os.path.join(self.tmp, "partial src"), with_templates=False)
+        sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".codex", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
+        proc = self.install("--target", "all", "--source", src)
+        self.assertNotEqual(proc.returncode, 0, _out(proc))
+        self.assertIn("SKILL.md not found", _out(proc))
+        for sentinel in sentinels:
+            self.assertTrue(os.path.isfile(sentinel), "incomplete source deleted {}".format(sentinel))
+        self.assertFalse(os.path.exists(self.p(".claude", "commands")))
+        self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "SKILL.md")))
+
+    def test_source_overlapping_destination_refuses_to_delete(self) -> None:
+        dest = self.p(".codex", "skills", "bottega")
+        for label, src in (("source is destination", dest),
+                           ("source inside destination", os.path.join(dest, "checkout"))):
+            with self.subTest(case=label):
+                _rmtree(self.home)
+                self.make_checkout(src)
+                sentinel = self.plant_sentinel(dest)
+                proc = self.install("--target", "codex", "--source", src)
+                out = _out(proc)
+                self.assertNotEqual(proc.returncode, 0, out)
+                self.assertIn("overlapping source checkout", out)
+                self.assertTrue(os.path.isfile(sentinel), label)
+                self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "SKILL.md")), label)
+                self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "references",
+                                                            "prompt_templates.md")), label)
+                self.assertTrue(os.path.isfile(os.path.join(src, "commands", "btg.md")), label)
+
+    def test_relative_home_resolves_against_cwd(self) -> None:
+        self.assertOk(self.install("--target", "all", home="rel home"))
+        self.home = os.path.join(self.tmp, "rel home")
+        self.assertSkillAt(self.p(".claude", "skills", "bottega"))
+        self.assertSkillAt(self.p(".codex", "skills", "bottega"))
+        self.assertTrue(os.path.isfile(self.p(".gemini", "config", "plugins", "bottega", "plugin.json")))
+
     def test_home_with_spaces_and_non_ascii(self) -> None:
         home = os.path.join(self.tmp, "my home dir " + chr(0xE9) + "t" + chr(0xE9))
         os.makedirs(home)
@@ -724,10 +906,7 @@ class _InstallerBehaviorBase:
         self.assertTrue(os.path.isfile(os.path.join(home, ".codex", "skills", "bottega", "SKILL.md")))
 
     def test_read_only_source_reinstall(self) -> None:
-        src = os.path.join(self.tmp, "ro src")
-        shutil.copytree(os.path.join(REPO_ROOT, "skill"), os.path.join(src, "skill"),
-                        ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copytree(COMMANDS_DIR, os.path.join(src, "commands"))
+        src = self.make_checkout(os.path.join(self.tmp, "ro src"))
         self.make_read_only(src)
         for attempt in (1, 2, 3):
             proc = self.install("--target", "all", "--source", src)
@@ -781,10 +960,7 @@ class BashInstallerBehaviorTest(_InstallerBehaviorBase, TempDirCase):
         self.sh("chmod -R a-w '{}'".format(_posix_path(os.path.relpath(root, self.tmp))))
 
     def test_reinstall_over_read_only_installed_copy(self) -> None:
-        src = os.path.join(self.tmp, "src")
-        shutil.copytree(os.path.join(REPO_ROOT, "skill"), os.path.join(src, "skill"),
-                        ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copytree(COMMANDS_DIR, os.path.join(src, "commands"))
+        self.make_checkout(os.path.join(self.tmp, "src"))
         self.sh("chmod -R a-w src")
         for attempt in (1, 2, 3):
             proc = _run([self.bash, _posix_path(INSTALL_SH), "--home", "home", "--source", "src", "--target", "all"],
@@ -819,7 +995,12 @@ class BashInstallerBehaviorTest(_InstallerBehaviorBase, TempDirCase):
         out = self.assertOk(proc)
         self.assertIn("--agy-mode", out)
         self.assertIn("--target", out)
+        self.assertIn("-h, --help", out)
         self.assertNotIn("set -euo pipefail", out)
+        self.assertNotIn("#!", out)
+        for line in out.splitlines():
+            self.assertFalse(line.startswith("#"), "comment marker leaked into --help: {!r}".format(line))
+        self.assertEqual(os.listdir(self.tmp), [])
 
 
 if __name__ == "__main__":

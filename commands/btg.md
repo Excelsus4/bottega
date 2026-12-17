@@ -1,9 +1,9 @@
 ---
-description: Short alias for /bottega - self-deriving craft workshop with enthusiast and guild discovery, director cut, native reference study, and dual blind review
-argument-hint: "[--study-only | --from-checkpoint <dir>] <what to study or craft, target context, canon, and constraints>"
+description: Short alias for /bottega - intent-preserving delegation workshop with enthusiast and guild discovery, director cut, blind audit, and self-distilled Intent.md
+argument-hint: "[--study-only | --from-intent <dir>...] <what to study, design, craft, or audit>"
 ---
 
 Read and execute the installed `bottega` skill (from the active plugin's `skill/bottega/SKILL.md` or `~/.claude/skills/bottega/SKILL.md`) on the request below.
-Honor the requested scope boundary: in `--study-only` mode (or when asked only to study references), write strictly inside the designated study output folder and keep the production repository read-only.
+Honor the requested scope boundary: in `--study-only` mode (or when asked only to study or audit), write strictly inside the designated output folder and keep the production repository read-only.
 
 $ARGUMENTS

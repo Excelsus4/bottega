@@ -34,12 +34,12 @@ Set-StrictMode -Version 2.0
 # --- product metadata ---
 $SkillName = 'bottega'
 $DisplayName = 'Bottega'
-$PluginVersion = '0.1.0'
-$PluginDescription = 'Self-deriving craft workshop: enthusiast and guild discovery, director cut, native reference study, staged craft, and dual blind review.'
+$PluginVersion = '0.2.0'
+$PluginDescription = 'Intent-preserving delegation workshop: enthusiast and guild discovery, director cut, blind intent audit, and self-distilled Intent.md.'
 $SuggestedPrompts = @(
-    'Run a Bottega reference study before I start building this asset',
-    'Use Bottega to derive domain standards, gather references, and build with dual blind review',
-    'Start a Bottega workshop session with clean discovery and a forkable study checkpoint'
+    'Run Bottega to derive domain standards and self-distill an Intent.md before building',
+    'Start a Bottega workshop from my Intent.md with blind intent audit and a Protect List',
+    'Audit this draft with Bottega using blind audience and domain connoisseur lenses'
 )
 
 if (-not $HomeDir) {
@@ -192,6 +192,9 @@ foreach ($t in $targets) {
                     $cmdDest = Join-Path $cmdDir $f.Name
                     Write-Step "[claude] command -> $cmdDest"
                     if ($DryRun) { Write-Step "[dry-run] would copy $($f.FullName) -> $cmdDest"; continue }
+                    if ([IO.Path]::GetFullPath($cmdDest).Equals([IO.Path]::GetFullPath($f.FullName), [StringComparison]::OrdinalIgnoreCase)) {
+                        throw "Refusing to overwrite source command file in place: $cmdDest"
+                    }
                     if (Test-Path -LiteralPath $cmdDest) {
                         $old = Get-Item -LiteralPath $cmdDest -Force
                         if ($old.PSIsContainer) { throw "Refusing to overwrite directory: $cmdDest" }

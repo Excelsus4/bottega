@@ -1,7 +1,7 @@
 <div align="center">
 
 <p align="center">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/3/3a/Color_olivi_%28BM_1948%2C0410.4.204%29.jpg" height="220" alt="Color Olivi: A Renaissance Painter's Bottega — Jan van der Straet (Stradanus), c. 1590" />
+  <img src="https://upload.wikimedia.org/wikipedia/commons/3/3a/Color_olivi_%28BM_1948%2C0410.4.204%29.jpg" height="220" alt="Color Olivi: A Renaissance Painter's Bottega — Philip Galle, after Jan van der Straet (Stradanus), c. 1590" />
   &nbsp;&nbsp;
   <img src="https://upload.wikimedia.org/wikipedia/commons/c/c0/Giorgio_Vasari_-_St_Luke_Painting_the_Virgin_-_WGA24311.jpg" height="220" alt="Saint Luke Painting the Virgin — Giorgio Vasari, c. 1565" />
   &nbsp;&nbsp;
@@ -10,7 +10,7 @@
 
 # 🏛️ Bottega
 
-### *Derive the craft standards first, cut like a studio director, study real media, and audit blind.*
+### *An intent-preserving delegation philosophy: derive standards from two minds, cut like a director, audit blind, and hand off via self-distilled `Intent.md`.*
 
 <p>
   <a href="./README.md"><strong>English</strong></a> · <a href="./README.ko.md">한국어</a>
@@ -19,93 +19,109 @@
 <p>
   <img src="https://img.shields.io/badge/Core_Footprint-2_Plain--Text_Files-8E2F21?style=for-the-badge" alt="2 Plain-Text Files" />
   <img src="https://img.shields.io/badge/Core_Dependencies-Zero-5C4E3F?style=for-the-badge" alt="Zero Core Dependencies" />
-  <img src="https://img.shields.io/badge/Workflow-Self--Deriving_Craft-2F5D62?style=for-the-badge" alt="Self-Deriving Craft" />
+  <img src="https://img.shields.io/badge/Workflow-Delegation_Philosophy-2F5D62?style=for-the-badge" alt="Delegation Philosophy" />
   <img src="https://img.shields.io/badge/Agents-Claude_Code_%7C_Antigravity_%7C_Codex-B83B2A?style=for-the-badge" alt="Claude Code, Antigravity, Codex CLI" />
 </p>
 
-> *"Bottega" (Italian) is the Renaissance master's workshop — where a director holds the artistic reins while apprentices study nature, prepare under-layers, and critique every pass before a work leaves the studio.*
+> *"Bottega" (Italian) is the Renaissance master's workshop — where a director holds the artistic reins while apprentices study primary reality, test every pass without excuses, and pass living craft down to the next bench.*
 >
-> **Bottega** (`/bottega`, `/btg`) is a self-deriving craft workshop skill for frontier coding and creative agents — **2 plain-text core files, zero hardcoded domain checklists, forkable reference checkpoints, and dual blind review.**
+> **Bottega** (`/bottega`, `/btg`) is a universal, zero-dependency delegation workshop skill for frontier agents — **2 plain-text core files, zero hardcoded domain checklists, epistemic multi-lens audit with a Protect List, and final-turn self-distilled `Intent.md` handoffs to fresh 0% sessions.**
 
 </div>
 
 ---
 
-## 🔥 The Problem: AI Slop Is Missing Intermediate Craft Intent, Not Technique
+## 🔥 The Problem: Neutral Prompts Unlock Textbook Averages; Heavy Checklists Trigger Box-Ticking
 
-When you ask an AI agent to build an environment, 3D asset, character animation, VFX sequence, UI, or look-dev study, it almost always fails in one of two opposite ways:
+Whenever you delegate work where **craft intent, human taste, or domain trade-offs** matter — game systems, narrative writing, visual or motion design, UX, architecture, or deep audits — frontier models fail in three predictable ways:
 
-1. **Averaged Slop (Under-Directed):** Without real-world reference study or structural passes, the model jumps straight to final polish — flattening density evenly across the canvas, mistaking encyclopedic averages for emotional appeal, and extrapolating motion timing from static clichés.
-2. **Checklist Theater (Over-Prescribed):** When you fight back by pasting a 100-line How-to manual packed with parenthetical example lists and rigid rubrics, flagship models stop thinking deeply and mechanically tick off your examples — while still breaking scale, readability, or physical believability.
-
-Human studios do not solve this by memorizing one static form for every medium. They ask **what makes devotees care**, **what each specialist guards**, **what survives the real camera**, and **what real-world photography or video actually does** — before committing a single final pass.
+1. **Textbook Averaging (Under-Directed):** Asking neutrally (*"design X"*, *"write Y"*) activates dry tutorial and corporate-spec distributions, producing plausible-looking filler with no conviction.
+2. **Checklist Theater (Over-Prescribed):** Pasting a 100-line How-to manual packed with parenthetical examples causes strong models to stop thinking deeply and mechanically tick off your examples.
+3. **Context Decay & Excuse Generation (Long-Thread Drift):** Forking a context-full research session triggers auto-compaction that silently dilutes original intent — while asking an author *"why did you include this?"* only produces eloquent post-hoc rationalizations for AI slop.
 
 ---
 
-## 🏛️ How Bottega Works: Patron Entry + 5 Self-Deriving Workshop Phases
+## 💡 Why It Works: Dual-Distribution Activation (Critics × Audience)
 
-Instead of maintaining brittle per-domain manuals, **Bottega** separates three roles — the **Patron** (caller supplying minimal intent), the **Master** (active session directing cuts, production, and arbitration), and **Isolated Apprentices** (fresh-context subagents for discovery, scouting, and blind critique):
+Film criticism has separated **Critics** (craft, structure, discipline) from **Audiences** (passion, emotional thrill, fan dealbreakers) for decades — because either axis alone fails (*pure specialists build lifeless tech demos; pure fans build incoherent indulgence*).
+
+In an LLM, asking those two questions in **separate fresh contexts before work begins** acts as two orthogonal latent-space retrieval keys:
+- **The Enthusiast Lens** unlocks millions of passionate reviews, essays, and fandom dissections where real humans articulated *what made their heart race* and *what shattered immersion*.
+- **The Master Guild Lens** unlocks practitioner talks, making-of interviews, and post-mortems where senior teams explained *what each discipline guards* and *in what order passes lock*.
+
+The **Master** then cuts both wishlists against real constraints — unlocking human-studio conviction across **any** domain without maintaining brittle per-domain rulebooks.
+
+---
+
+## 🏛️ How Bottega Works: Patron Entry + 5 Universal Delegation Phases
+
+**Bottega** separates three roles — **Patron** (caller supplying minimal intent), **Master** (active session directing cuts, execution, arbitration, and self-distillation), and **Isolated Apprentices** (fresh-context subagents for discovery, scouting, and blind critique):
 
 <p align="center">
-  <img src="./assets/architecture.svg" alt="Bottega 5-Phase Self-Deriving Craft Workshop Architecture Diagram" width="100%" />
+  <img src="./assets/architecture.svg" alt="Bottega v0.2 Intent-Preserving Delegation Workshop Architecture Diagram" width="100%" />
 </p>
 
-> **Entry — Minimal Patron Commission *(Intent Only)*:** Pass only *what to study or craft*, *real target context & scale*, *authoritative canon*, and *hard constraints* — **zero How-to steps, zero parenthetical example lists, and zero rejected legacy WIP/screenshots**. Run `--study-only` to stop at a verified Base Checkpoint, or `--from-checkpoint <dir>` to launch downstream builds directly into Phase 4. External cheatsheets are distilled only after at least **3 completed full runs** of a recurring task family (never prematurely on run #1).
+> **Entry — Minimal Patron Commission *(Intent Only & 3-Tier Truth)*:** Pass ONLY *what matters*, *real target context & scale*, *truth-tiered inputs* (**Immutable Canon** vs. **Quasi-Canon Revision Target** vs. **Mutable Working Drafts** so rough numbers never masquerade as invariants), and *hard constraints* — **zero How-to steps, zero parenthetical examples, zero rejected legacy WIP**. Run `--study-only` for research/audits, or `--from-intent <dir>...` to start a fresh 0% build directly at Phase 3 from one or more verified handoff folders (`Intent.md` + `charter.md`).
 
-1. **Phase 1 — Self-Deriving Discovery *(2 Isolated Fresh Interviews in Parallel)*:**
-   - **Enthusiast Lens:** Answers four universal connoisseur questions — *what makes the subject captivating, what makes the heart race when portrayed right, what enrages when portrayed wrong, and where stylistic exaggeration works* — automatically deriving appeal hooks, exploration axes, dealbreakers, and the reality-vs-exaggeration boundary.
-   - **Master Guild Lens:** Identifies the disciplines in a world-class team, what each specialist refuses to compromise on, the pass lock order, and which stripped-down intermediate checks prevent premature detailing.
-2. **Phase 2 — Master's Cut *(Director's Reins & Living Canon)*:**
-   - The Master pushes back unsentimentally against both wishlists using real target constraints — explicitly saving **`charter.md`** with what is **Adopted**, what is **Cut (with blunt rationale)**, locked pass order, stripped-view gates, and the adopted audit criteria.
-   - Applies four universal craft invariants as principles (never dogma): **Tension (Competing Forces)**, **Causal Trace & Living Canon** (surfacing canon contradictions openly instead of rationalizing legacy hacks, and separating newly grounded creative decisions as `Living Canon Deltas`), **Hierarchy (Rest Zone → Primary Nouns → Dependent Adjectives → Subtraction)**, and **Stripped-View Gates**.
-3. **Phase 3 — Native-Medium Reference Study *(Isolated Scouts → Forkable Base Checkpoint)*:**
-   - Isolated scouts search and filter broadly using the Master's pruned *"heart-racing elements"* — keeping raw search clutter out of the Master's context.
-   - **Native Medium & Local-Study Rights Rule:** Static form, environments, and materials use real-world photography, archival records, and masterworks (targeting at least a `10:1` curation funnel + targeted gap-fill, rejecting AI slop and watermarks); motion, animation, and VFX use **actual intact video clips** via a two-stage funnel (never inferring motion timing from still photos). Reference downloads are strictly for **local observation and study** (never redistributed as shippable assets), preferring public-domain or openly licensed archives with URLs and license notes logged in `sources.csv`.
-   - The Master directly inspects lightweight downscaled proxies (keeping full-resolution originals on disk for human viewing so inline media budgets never overflow), runs Phase 5 dual blind review on the study package, and locks a verified **Forkable Base Checkpoint** (`charter.md` with saved commission & `Checkpoint Status: Verified`, `study.md`, `sources.csv`, curated media, optional static local viewer). In `--study-only` mode, Bottega stops here without touching production files.
-4. **Phase 4 — Domain-Derived Staged Production & Ruthless Backtrack *(Full Workshop & Forked Builds)*:**
-   - Follows `charter.md`, locking each pass through its **stripped-view gate** at real target distance/scale before touching detail.
-   - **Ruthless Backtrack Rule:** If a downstream stage exposes an upstream structural, causal, or scale flaw, discard the flawed pass and backtrack upstream (or re-fork cleanly from the Phase 3 Base Checkpoint) instead of patching over it.
-5. **Phase 5 — Dual Blind Review & Honest Gap Report *(2 Isolated Critics in Parallel)*:**
-   - **Critic A — Blind Defect Hunter:** Sees ONLY the artifacts/media + an example-free, checklist-free defect prompt (*"Find only what is wrong, broken, contradictory, out-of-scale, unsupported by evidence, or collapses believability"*). Returns severity-ordered defects only — **no PASS/FAIL verdict, no score, no praise, no recommendations**.
-   - **Critic B — Multi-Lens Specialist & Enthusiast Auditor:** Audits the artifacts against ONLY the adopted Specialist criteria, Enthusiast dealbreakers/exaggeration boundaries, and target scale constraints from `charter.md` — defects and gaps only.
-   - The Master arbitrates both defect lists (bounded to **max 2 review/repair rounds** per gate), fixes verified issues, re-verifies changed surfaces, and delivers a concise report in your language that **honestly discloses remaining gaps** (source bias, missing angles, media/tool limits, and whether critics were cross-model or single-family).
+1. **Phase 1 — Dual-Lens Discovery *(2 Isolated Fresh Interviews in Parallel)*:**
+   - **Enthusiast / Audience Lens:** Surfaces what makes devotees care, what thrills when done right, what breaks trust when done wrong, and where bold stylization works.
+   - **Master Guild / Specialist Lens:** Surfaces which disciplines belong in the room, what each specialist refuses to compromise on, pass lock order, and stripped-down intermediate checks.
+2. **Phase 2 — Master's Cut (`charter.md`):**
+   - The Master pushes back unsentimentally against both wishlists using real constraints — explicitly recording **Adopted**, **Cut (with blunt rationale)**, **Canon Contradictions**, proposed **Living Canon Deltas**, **Pre-Committed Intent**, and `{ADOPTED_AUDIT_CRITERIA}` in `charter.md`.
+3. **Phase 3 — Grounded Study or Staged Execution (+ Ruthless Backtrack):**
+   - Delegates broad evidence/reference gathering to isolated scouts (keeping search clutter out of the Master) or executes staged passes in locked order, gating each pass with stripped-down checks at real target scale.
+   - **Ruthless Backtrack Rule:** When a downstream pass exposes an upstream structural or causal flaw, discard the flawed pass and backtrack upstream rather than patching over it.
+4. **Phase 4 — Epistemic Multi-Lens Audit & Targeted Protect List *(No Post-Hoc Excuses)*:**
+   - Splits review by **what each reviewer knows**, returning **observations and defects only (zero verdicts, zero scores, zero recommendations, zero forced padding quotas)**:
+     - **Critic A — Blind Audience & Defect Hunter (0% context; NEVER receives `charter.md`):** Exhaustive defect hunt + **Blind Intent Echo** (*what reads first without explanation + what looks like removable filler*). Cross-checked against pre-committed intent: *in intent + unread → sharpen expression; not in intent + flagged as filler → cut ruthlessly*.
+     - **Critic B — Implementation-Blind Connoisseur & Domain Auditor (Canon + pre-committed intent; 0% author code/excuses):** Catches unclosed Chekhov's guns, subtle canon contradictions, and domain trade-off failures.
+     - **Targeted Protect List:** Before editing, extracts concise load-bearing strengths (*what breaks if altered*) on the surfaces slated for revision so fixing defects never causes silent regressions.
+   - The Master (or an independent Arbiter) arbitrates repairs within a **hard cap of 2 review/repair rounds** per gate.
+5. **Phase 5 — Final-Turn Self-Distilled Handoff (`Intent.md`) → Fresh 0% Next Session:**
+   - Never fork a context-heavy session into the next stage (which triggers auto-compaction and dilutes intent), and never rely on an outsider to summarize logs (which strips away non-verbal judgment and counterexamples).
+   - In its **final turn** while every nuance is live in memory, the Master **self-distills a compact ~70–100 line `Intent.md`** capturing non-verbal taste, concrete counterexamples (*"why fake versions fail"*), adopted cuts, and open seams. The next stage starts in a **fresh 0% context session** loading `Intent.md` — and multiple `Intent.md` files from independent studies or audits compose cleanly inside one build (`--from-intent`).
 
 ---
 
-## ⚡ Illustrative Walkthrough: Studying Heavy Artillery Exterior VFX & Recoil
+## ⚡ Illustrative Walkthrough: Overhauling a Strategy Campaign Story & Multi-Lens Audit
 
-> **Illustrative Scenario:** Preparing exterior firing visuals (barrel recoil, hull inertia, muzzle flash, smoke drift, and ejected brass casings) for a 35°–45° top-down strategy game where units must read cleanly at zoomed-out distance and 3× close-up.
+> **Illustrative Scenario:** Overhauling Act 1 of a sci-fi strategy campaign (pure text narrative, zero images) where earlier one-shot drafts felt generic and repeated the same sacrifice beat three times.
 
 | Approach | What Typically Happens | Typical Outcome |
 |---|---|---|
-| **Direct Prompt** *(No Discovery, Static Guessing)* | Invents textbook numbers ("flash 3 frames, ring shockwave, sparkling gold casing trail") with zero real footage | Toy-like uniform shockwaves, floating casings that read like collectible coins, entire hull bouncing like plastic |
-| **Over-Prescribed How-To Prompt** *(Long Checklist + Examples)* | Agent mechanically fills requested slots, settles for mismatched stand-in clips, and skips scale verification | Bloated folder of off-subject clips; self-review praises neat layout while missing reversed edits and wrong camera angles |
-| **Bottega** *(Enthusiast + Guild → Master's Cut → Native Video Scouts → Dual Blind Critics)* | Enthusiast lens surfaces concrete thrill hooks (*"weight left on water or ground after the flash fades"*, *"dark-side contrast on tumbling brass"*); Master cuts fake circular shockwaves and permanent trails; Scouts curate intact archival footage at overhead and deck angles; Dual Blind Critics flag reversed clips and timestamp drift for the Master to fix | Clean **Forkable Base Checkpoint** (`charter.md`, `study.md`, `sources.csv`, curated clips) with 1×/3× readability checks, repaired timestamps, and honest disclosure of remaining angle gaps |
+| **Direct Rewrite Prompt** *(No Discovery, Single Thread)* | Smooths prose while preserving generic clichés, repeating tropes, and accidentally breaking settled world rules | Polished surface prose hiding hollow dilemmas, world-physics contradictions, and unclosed plot threads |
+| **Forked Heavy Research Thread** *(Context Overflow)* | Forking a full study thread triggers auto-compaction right as drafting starts; self-review praises its own draft | Original taste nuances and counterexamples vanish; author rationalizes filler when questioned |
+| **Bottega v0.2** *(Dual Discovery → Master's Cut → Epistemic Audit + Protect List → Self-Distilled `Intent.md`)* | Enthusiast + Narrative Guild interviews establish a unified spine and differentiate character beats; Blind Audience Intent Echo flags filler; Canon Connoisseur catches world-physics leaks; Targeted Protect List guards load-bearing setups during edits; final turn self-distills an ~80-line `Intent.md` for downstream map/dialogue sessions | Cohesive, canon-grounded revision with zero regression on load-bearing scenes and a crisp `Intent.md` handoff ready for fresh 0% downstream builds |
 
 <details>
-<summary><strong>📄 Inspect the Minimal Brief &amp; Dual Blind Review Structure</strong></summary>
+<summary><strong>📄 Inspect the Minimal Brief &amp; Blind Intent Echo Templates</strong></summary>
 
 <br/>
 
-#### What Enters the Workshop (Template 1 — Minimal Patron Commission Brief)
+#### What Enters the Workshop (Template 1 — Minimal Patron Commission)
 ```markdown
 ### Patron Commission
-- **Subject:** Exterior heavy-cannon firing visuals covering barrel recoil, hull inertia, muzzle flash, smoke drift, and casing ejection
-- **Mode:** Study-Only
-- **Target Context & Scale:** 35-45 deg overhead strategy camera requiring 1x zoomed-out readability and 3x close-up inspection
-- **Authoritative Canon:** Project style guide silhouette and readability rules; zero legacy WIP inspected
-- **Hard Constraints & Output Boundary:** Exterior visual craft only; save strictly under /abs/path/to/study/cannon_vfx/; keep production repo read-only
+- **Subject:** Act 1 campaign story critique and structural overhaul
+- **Core Intent:** Establish one coherent command-dilemma spine and differentiate character tragedies without losing player agency
+- **Mode:** Full Workshop
+- **Target Context & Scale:** 10-mission strategy campaign read in short mission briefings and in-mission radio lines
+- **Immutable Canon:** World physics, faction grammar, and macro setting rules in docs/lore/
+- **Quasi-Canon / Revision Target:** Act 1 campaign narrative and character arcs in docs/story/
+- **Mutable Working Drafts (Not Invariants):** Rough tactical notes and provisional mission layouts in docs/drafts/
+- **Hard Constraints & Output Boundary:** Keep docs/lore/ and Acts 2-3 untouched; save study notes, charter.md, and Intent.md under ../studies/act1_story/
 ```
 
-#### What Audits the Output (Template 5A — Example-Free Blind Defect Hunter)
+#### What Audits Without Excuses (Template 5A — Blind Audience & Defect Hunter)
 ```text
 Respond in English.
 
 Inspect only the artifacts below:
-/abs/path/to/study/cannon_vfx/study.md, /abs/path/to/study/cannon_vfx/sources.csv, /abs/path/to/study/cannon_vfx/clips/
+/abs/path/to/docs/story/01_characters.md, /abs/path/to/docs/story/02_act1.md
 
-Find only what is wrong, broken, contradictory, out-of-scale, unsupported by evidence, or collapses believability.
-List every defect ordered by severity with concrete observable evidence.
+Perform two tasks strictly from observable evidence:
+1. Blind Intent Echo: Without any explanation from the author, state in 3 concise lines what draws attention first and what intent or feeling the work actually communicates; then point out concrete elements whose purpose is unclear or that could be removed without weakening the work.
+2. Exhaustive Defect Hunt: List every concrete defect — anything broken, contradictory, out-of-scale, unsupported by evidence, or collapsing believability — ordered from most severe to least severe, citing exact observable evidence for each. Push past the first obvious issues while genuinely new grounded evidence keeps surfacing, and stop once real evidence runs dry rather than padding or splitting earlier points.
+
 Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations. Do not edit files.
 ```
 
@@ -115,19 +131,19 @@ Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommen
 
 ## 🎯 When to Run It (and When Not To)
 
-- **Before building a flagship visual, motion, environment, audio, or narrative family** — run `--study-only` first to build a clean, dual-audited **Forkable Base Checkpoint** (`charter.md`, `study.md`, `sources.csv`, media) that multiple downstream `--from-checkpoint` builds can reuse.
-- **When AI outputs keep looking "plausible yet unconvincing"** — uniform prop scattering, wrong scale at actual viewing distance, textbook motion curves, or lore disconnected from physical form.
-- **When entering an unfamiliar craft domain** where you want the workshop to derive authentic enthusiast hooks and specialist pass gates instead of relying on generic checklists.
+- **Any intent-heavy design, craft, narrative, visual/motion, architecture, or deep audit task** where AI averaging or checklist theater degrades conviction.
+- **Multi-stage workflows where you want zero context decay across stages** — run `--study-only` (or independent specialist audits) to produce compact self-distilled `Intent.md` files, then launch a fresh 0% build via `--from-intent <dir>...`.
+- **High-stakes revisions where fixing bugs often breaks what already worked** — pair Epistemic Multi-Lens Audit with a Targeted Protect List.
 
-Skip Bottega for routine bug fixes, targeted code edits, simple lookups, pre-build Go/No-Go risk counseling (use [Sinopia](https://github.com/Excelsus4/sinopia)), cross-domain divergent brainstorming (use [Sfumato](https://github.com/Excelsus4/sfumato)), multi-stakeholder trade-off arbitration (use [Senato](https://github.com/Excelsus4/senato)), or post-build diff bug auditing (use [Sprezzatura](https://github.com/Excelsus4/sprezzatura)).
+Skip Bottega for routine bug fixes, mechanical numeric checks, targeted refactoring, simple lookups, pre-build Go/No-Go counseling (use [Sinopia](https://github.com/Excelsus4/sinopia)), cross-domain divergent brainstorming (use [Sfumato](https://github.com/Excelsus4/sfumato)), multi-stakeholder trade-off arbitration (use [Senato](https://github.com/Excelsus4/senato)), or post-build diff bug auditing (use [Sprezzatura](https://github.com/Excelsus4/sprezzatura)).
 
 ---
 
 ## 🚀 Installation & Usage (2 Plain-Text Core Files · Zero Core Dependencies)
 
-Everything Bottega's skill core needs lives in [`skill/bottega/`](./skill/bottega/) — just **2 inspectable plain-text files** *(note: video-native reference studies additionally rely on a video-capable host or standard local media tools such as `ffmpeg` for frame inspection; if unavailable, Bottega discloses that limit instead of guessing from stills)*:
-- [`SKILL.md`](./skill/bottega/SKILL.md) — 5-phase self-deriving workshop protocol, Operating Modes (`--study-only` / Full Workshop / `--from-checkpoint`), Master's Cut invariants, Ruthless Backtrack, and cross-host isolation matrix
-- [`references/prompt_templates.md`](./skill/bottega/references/prompt_templates.md) — language-neutral (`{USER_LANGUAGE}`) templates for Minimal Patron Brief, Enthusiast & Master Guild interviews, Master's Cut Charter (`charter.md`), Native-Medium Scout, Dual Blind Critics, and Honest Gap Report
+Everything Bottega's skill core needs lives in [`skill/bottega/`](./skill/bottega/) — just **2 inspectable plain-text files** *(optional video-native reference studies additionally rely on a video-capable host or standard local tools such as `ffmpeg` for frame inspection; if unavailable, Bottega discloses that limit instead of guessing from stills)*:
+- [`SKILL.md`](./skill/bottega/SKILL.md) — 5 universal delegation axioms, 3 operating modes (`--study-only` / `--from-intent` / Full Workshop), Optional Domain Lenses (visual/video proxy hygiene & narrative/systems), and cross-host isolation matrix
+- [`references/prompt_templates.md`](./skill/bottega/references/prompt_templates.md) — language-neutral (`{USER_LANGUAGE}`) templates (`1`, `2A`, `2B`, `3`, `4`, `5A`, `5B`, `5C`, `6`) covering Minimal Commission, Dual Discovery, Master's Cut, Evidence Scout, Blind Intent Echo + Defect Hunt, Connoisseur Auditor, Targeted Protect List, and Self-Distilled `Intent.md` Handoff
 
 Install directly inside **Claude Code** via the plugin manifest, or run the local installer from a checkout:
 
@@ -179,15 +195,15 @@ cp -r skill/bottega ~/.codex/skills/bottega
 Open your coding agent in your target workspace and invoke Bottega explicitly:
 
 ```text
-/bottega --study-only Study real red-fox movement via video for a 45-deg overhead stylized naval crew; save outside the repo under ../studies/fox_study/
-/btg --from-checkpoint ../studies/fox_study/ Build the deck idle animation pass following the saved charter
+/bottega --study-only Audit Act 1 strategy maps for gameplay routing and lore continuity against docs/lore/; save Intent.md and charter.md under ../studies/act1_audit/
+/btg --from-intent ../studies/world/ ../studies/gameplay/ Rebuild the Stage 1 layout in a fresh 0% session
 ```
 
-| Host | Invocation | Clean Subagent Isolation (Discovery, Scouts, Critics) | Forkable Base Checkpoint |
+| Host | Invocation | Clean Subagent Isolation (Discovery, Scouts, Critics) | Cross-Stage Handoff (No Heavy Forking) |
 |---|---|---|---|
-| **Claude Code** | `/bottega` or `/btg` | Fresh non-fork `Agent` subagents in parallel (`subagent_type: "fork"` forbidden for discovery & critics; disclose single-family review unless an external cross-model tool is configured) | Complete checkpoint folder (`charter.md`, `study.md`, `sources.csv`, media) reused via `--from-checkpoint <dir>` |
-| **Antigravity (`agy`)** | `/bottega` *(plugin or skill)* | Parallel `invoke_subagent` (fresh context; read-only for interviews/critics) or host cross-provider delegation when available | Checkpoint folder on disk, plus native session fork where the host supports it |
-| **Codex CLI** | `bottega` skill | Interviews/critics: dedicated `mktemp -d` `<unique-temp-subdir>` with `codex exec --skip-git-repo-check -C <unique-temp-subdir> -s read-only --ephemeral` and absolute paths (delete only `<unique-temp-subdir>` after); scouts scoped strictly to `{OUTPUT_DIRECTORY}` | Checkpoint folder on disk reused via `--from-checkpoint <dir>` |
+| **Claude Code** | `/bottega` or `/btg` | Fresh non-fork `Agent` subagents in parallel (`subagent_type: "fork"` forbidden for discovery & critics; disclose single-family review unless an external cross-model tool is configured) | Self-distill `Intent.md` + `charter.md` on disk -> fresh 0% session via `--from-intent <dir>...` |
+| **Antigravity (`agy`)** | `/bottega` *(plugin or skill)* | Parallel `invoke_subagent` (fresh context; read-only for interviews/critics) or host cross-provider delegation when available | Self-distill `Intent.md` + `charter.md` on disk -> fresh 0% session (avoid forking context-heavy threads) |
+| **Codex CLI** | `bottega` skill | Interviews/critics: dedicated `mktemp -d` `<unique-temp-subdir>` with `codex exec --skip-git-repo-check -C <unique-temp-subdir> -s read-only --ephemeral` and absolute paths (delete only `<unique-temp-subdir>` after); scouts scoped strictly to `{OUTPUT_DIRECTORY}` | Self-distill `Intent.md` + `charter.md` on disk -> fresh 0% session via `--from-intent <dir>...` |
 
 ### Local Verification (Development)
 
@@ -208,7 +224,7 @@ Bottega joins the **Renaissance Craft Suite** of zero-dependency agent skills �
 | **[Sinopia](https://github.com/Excelsus4/sinopia)** (`/snp`) | **Pre-build** | Vertical *(register isolation)* | Plain-language intake + isolated senior review of a refined brief |
 | **[Sfumato](https://github.com/Excelsus4/sfumato)** (`/sfm`) | **Divergence** | Horizontal *(domain isolation)* | Dual-track cross-domain ideation breaking LLM homogenization |
 | **[Senato](https://github.com/Excelsus4/senato)** (`/snt`) | **Arbitration** | Stakeholder *(evidence isolation)* | Multi-seat trade-off deliberation with asymmetric evidence & preserved dissent |
-| **Bottega** (`/btg`, *this repo*) | **Craft & Production** | Workshop *(discovery, scout & critic isolation)* | Self-deriving standards, Master's Cut, native-medium study, staged craft & dual blind review |
+| **Bottega** (`/btg`, *this repo*) | **Delegation & Craft** | Workshop *(discovery, critic & stage isolation)* | Intent-preserving delegation: dual discovery, director cut, epistemic audit + Protect List, self-distilled `Intent.md` handoff |
 | **[Sprezzatura](https://github.com/Excelsus4/sprezzatura)** (`/spz`) | **Post-build QA** | Cluster *(evidence isolation)* | Read-only fault-cluster audit catching bugs that pass local tests |
 
 Licensed under the [MIT License](./LICENSE).
