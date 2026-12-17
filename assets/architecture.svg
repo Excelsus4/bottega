@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="1264" viewBox="0 0 520 1264" role="img" aria-labelledby="title summary" xml:lang="en">
   <title id="title">Bottega Architecture · v0.3.0</title>
-  <desc id="summary">The patron supplies intent, target scale and constraints without procedures. The Master reads only three-line role headers and sends each isolated L3 a role path. Use the full workshop or select lenses. Enthusiast and guild inform the Master’s judgment. A scout studies primary sources in their native medium. Test a rough at target scale and discard a flawed pass. Parallel critics use full inspection tools without author bias and report evidence without verdicts. An isolated verifier checks every claim against ground truth. The Master arbitrates confirmed defects. Before editing, protect strengths, then recheck them as repairs converge. Distill live context into Intent.md for a fresh session.</desc>
+  <desc id="summary">The patron supplies intent, target scale and constraints without procedures. The Master reads only three-line role headers and sends each isolated L3 a role path. Use the full workshop or select lenses. Enthusiast and guild inform the Master’s judgment. A scout studies primary sources in their native medium. Test a rough at target scale and discard a flawed pass. Three isolated critics work in parallel with full inspection tools. blind_critic and connoisseur hunt defects while protect_guard identifies strengths to preserve. All three send evidence without verdicts to an isolated verifier, who checks defects, Blind Intent Echo filler claims and strengths against ground truth. The Master arbitrates the verified ledger. After edits, rerun the parallel critics and have the verifier check that every strength on the Protect List survived. Repeat while defects shrink, with no round cap. Distill live context into Intent.md for a fresh session.</desc>
   <defs>
     <linearGradient id="parchment" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FAF6EE"/>
@@ -15,6 +15,7 @@
       .heading { font-size: 32px }
       .key { font-weight: bold }
       .role { font-family: Consolas, "Liberation Mono", monospace; font-size: 19px; font-weight: bold; fill: #1F484C }
+      .critic { font-size: 18px }
       .teal { fill: #2F5D62 }
       .red { fill: #8E2F21 }
       .flow { fill: none; stroke: #2F5D62; stroke-width: 1.8; marker-end: url(#arrow) }
@@ -81,25 +82,29 @@
     <path d="M17 99H449" stroke="#C9B99B"/>
 
     <g text-anchor="middle">
-      <text x="222" y="126" class="key teal">Parallel critics · Recall first</text>
-      <text x="222" y="149">Report every observable defect. No verdicts.</text>
-      <text x="118" y="179" class="role">blind_critic</text>
-      <text x="118" y="201">No brief or canon</text>
-      <path d="M222 161V205" stroke="#C9B99B"/>
-      <text x="326" y="179" class="role">connoisseur</text>
-      <text x="326" y="201">Domain and canon</text>
-      <path class="join" d="M118 212V219H326V212"/>
-      <path class="flow" d="M222 219V233"/>
-      <text x="222" y="253" class="role">verifier <tspan class="key teal" font-family="Arial, sans-serif">· Isolated</tspan></text>
-      <text x="222" y="276">Check each claim against ground truth.</text>
-      <path class="flow" d="M222 284V298"/>
-      <text x="222" y="318" class="key red">Master arbitration</text>
-      <text x="222" y="340">Fix, defer or escalate confirmed defects.</text>
-      <path class="flow" d="M222 348V362"/>
-      <text x="222" y="382" class="role">protect_guard <tspan class="key teal" font-family="Arial, sans-serif">· Before each edit</tspan></text>
-      <text x="222" y="405">Preserve strengths and recheck after repair.</text>
+      <text x="220" y="126" class="key teal">Parallel critics · Isolated</text>
+      <text x="220" y="149">Report all observable evidence. No verdicts.</text>
+      <path d="M151 162V226 M288 162V226" stroke="#C9B99B"/>
+      <text x="78" y="179" class="role critic">blind_critic</text>
+      <text x="78" y="202">Find defects</text>
+      <text x="78" y="223">without a brief</text>
+      <text x="220" y="179" class="role critic">connoisseur</text>
+      <text x="220" y="202">Check against</text>
+      <text x="220" y="223">domain canon</text>
+      <text x="362" y="179" class="role critic">protect_guard</text>
+      <text x="362" y="202">Find strengths</text>
+      <text x="362" y="223">to preserve</text>
+      <path class="join" d="M78 234V241H362V234 M220 234V241"/>
+      <path class="flow" d="M220 241V255"/>
+      <text x="220" y="275" class="role">verifier <tspan class="key teal" font-family="Arial, sans-serif">· Isolated</tspan></text>
+      <text x="220" y="298">Check defects, strengths and claims of filler</text>
+      <text x="220" y="320">in the Blind Intent Echo against ground truth.</text>
+      <text x="220" y="342" class="key teal">Recheck Protect List strengths after edits.</text>
+      <path class="flow" d="M220 350V364"/>
+      <text x="220" y="384" class="key red">Master arbitration</text>
+      <text x="220" y="406">Fix, defer or escalate verified defects.</text>
     </g>
-    <path class="flow" d="M389 376H434Q447 376 447 363V133Q447 120 434 120H359"/>
+    <path class="flow" d="M314 378H437Q450 378 450 365V133Q450 120 437 120H339"/>
   </g>
 
   <g text-anchor="middle">

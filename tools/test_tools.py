@@ -342,15 +342,17 @@ class L3RoleCardsTest(unittest.TestCase):
     def test_verifier_role_contract(self) -> None:
         text = self.role_text("verifier.md")
         for needle in ("Use active verification tools and primary references directly",
-                       "Ground-Truth Check (Defects & Echo)",
+                       "Ground-Truth Check (Defects, Echo & Strengths)",
                        '"removable filler" claim in Blind Intent Echo',
+                       "every Protect-List strength claim",
                        "inspect intact video directly",
                        "never dismiss or confirm motion timing, smoothness, or contact from split frames or contact sheets",
                        "disclose that limit instead of rejecting the claim",
-                       "Discard Misreads Cleanly",
+                       "Discard Misreads & Flattery Cleanly",
                        "do **not** echo rejected claims in full",
                        "Merge Duplicates & Splits",
                        "Independent Protect-List Survival Check (Re-Checks)",
+                       "Verified Protect List",
                        "Verified Defect Ledger",
                        "Do not write a PASS/FAIL verdict, a numeric score, or praise.",
                        "Do not edit production files."):
@@ -358,9 +360,13 @@ class L3RoleCardsTest(unittest.TestCase):
 
     def test_protect_guard_role_contract(self) -> None:
         text = self.role_text("protect_guard.md")
-        for needle in ("MUST NOT** accidentally break, weaken, or dilute",
+        self.assertNotIn("revision_surfaces", text)
+        for needle in ("run in parallel with defect critics so defect hunting and strength protection never dilute each other",
+                       "active inspection tool supplied",
+                       "MUST NOT** be accidentally broken, weakened, or diluted",
                        "state concretely what breaks if that element is altered or removed",
-                       "Zero generic flattery, zero padding, no defects, no verdicts, and no numeric scores.",
+                       "inspect intact video directly",
+                       "Zero generic flattery, no defects, no PASS/FAIL verdicts, and no numeric scores.",
                        "Do not edit production files."):
             self.assertIn(needle, text, "protect_guard.md lost {!r}".format(needle))
 
@@ -421,8 +427,9 @@ class BottegaContractTest(unittest.TestCase):
             "live engine or runtime execution, free camera/state capture, actual project specs/scale/data",
             "external commercial-standard benchmarking",
             "Recall-First Extract -> Isolated L3 Verify -> Master Arbitrate",
-            "Verified Defect Ledger",
-            "`protect_guard.md`",
+            "Verified Ledger",
+            "`blind_critic.md`, `connoisseur.md`, `protect_guard.md`",
+            "Protect-List strength claim against ground truth",
         )
 
     def test_no_arbitrary_caps_or_bureaucratic_bloat(self) -> None:
