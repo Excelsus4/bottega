@@ -153,7 +153,7 @@ Status: Verified
 
 ## 🚀 설치 및 사용법 (순수 평문 툴킷 · 코어 의존성 0)
 
-Bottega 스킬 코어는 [`skill/bottega/`](./skill/bottega/) 아래 **검사 가능한 순수 평문 파일**로만 구성됩니다 *(영상 본래 매체 레퍼런스 공부 시에는 영상 모달 지원 호스트나 `ffmpeg` 기반 연속 프레임 시퀀스 확인 환경이 추가로 필요하며, 미지원 환경에서는 정지 사진으로 움직임을 억지 추정하지 않고 한계를 명시합니다)*:
+Bottega 스킬 코어는 [`skill/bottega/`](./skill/bottega/) 아래 **검사 가능한 순수 평문 파일**로만 구성됩니다 *(영상 본래 매체 레퍼런스 공부 및 모션 감사는 원본 클립을 직접 입력·시청할 수 있는 영상 모달 지원 호스트/모델이 추가로 필요하며, 섬네일·정지 프레임은 내용·구간 확인용으로만 쓰고 움직임·타이밍·접촉 검수 대체 수단으로 쓰지 않습니다. 직접 영상 입력이 불가능한 환경에서는 프레임을 쪼개 추정하지 않고 한계를 명시합니다)*:
 - [`SKILL.md`](./skill/bottega/SKILL.md) — **압축 L2 불변식 매뉴얼**: L2 컨텍스트 보호, 프리셋 동적 탐색, 풀/원자 실행 모드(`--discover`, `--review`, `--distill`, `--study-only`, `--from-intent`), 상태 머신, 크로스 에이전트 격리 규칙
 - [`references/master_templates.md`](./skill/bottega/references/master_templates.md) — **L2 전용 서식 4종**: `Template 1` 최소 의뢰, `Template 2` 마스터 절삭 `charter.md`, `Template 3` 자기 증류 `Intent.md`, `Template 4` 사용자 보고서
 - [`references/roles/`](./skill/bottega/references/roles/) — **독립 L3 역할 프리셋 8종**(동적 탐색 후 포인터 위임): `enthusiast.md`, `guild.md`, `scout.md`, `blind_critic.md`, `connoisseur.md`, `verifier.md`, `protect_guard.md`, 그리고 `role_forger.md`(업무 맞춤형 커스텀 역할 생성기 · 카드 본문 대신 마스터 응답에 3~4회 검증 후 PR 안내 포함)

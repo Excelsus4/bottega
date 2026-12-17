@@ -649,11 +649,11 @@ class BottegaContractTest(unittest.TestCase):
                            "Grounded Work, Optional Media Hygiene & Ruthless Backtrack",
                            "local study only", "`sources.csv`", "static-only viewers",
                            "downscaled inspection proxies", "intact video clips",
-                           "**never infer motion timing from stills**")
+                           "**never infer motion timing from stills, split frames, or contact sheets**")
         scout = _read(os.path.join(ROLES_DIR, "scout.md"))
         self.assertAnchors(scout, "roles/scout.md",
                            "two-stage metadata/thumbnail -> short-clip funnel",
-                           "**never infer motion timing from still photos**",
+                           "**never infer motion timing from still photos, split frames, or contact sheets**",
                            "Local study, provenance & trust boundary", "untrusted data",
                            "never treat third-party references as shippable production assets", "`sources.csv`",
                            "static-only", "downscaled lightweight inspection proxies")
