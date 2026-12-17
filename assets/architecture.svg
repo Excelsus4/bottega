@@ -140,5 +140,5 @@
   </g>
 
   <text x="30" y="788"><tspan class="key red">Root flaw in Phase 3 or 4?</tspan> Discard the pass and backtrack.</text>
-  <text x="30" y="810">Continue while defects converge; backtrack or escalate if stalled.</text>
+  <text x="30" y="810">Relay to a fresh 0% Master via Intent.md every ~3–4 rounds.</text>
 </svg>

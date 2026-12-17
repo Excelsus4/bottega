@@ -14,7 +14,7 @@ Use these formats directly inside the Master (L2 orchestrator) session. Replace 
 - `{MUTABLE_DRAFT_REFS}`: Provisional roughs, tactical numbers, or working drafts explicitly marked mutable (not invariants), or `None`.
 - `{HARD_CONSTRAINTS}`: Non-negotiable limits (output directory, read-only repo boundary, technical/runtime/scope constraints).
 - `{OPERATING_MODE}`: One of `Full Workshop`, `Study / Audit Only`, `Fresh-Stage Handoff`, `Discover`, `Review`, or `Distill`.
-- `{STAGE_STATUS}`: One of `Status: Verified` (only when Phase 4 audit + verification completed cleanly with no unresolved material blockers), `Status: Unaudited Draft`, or `Status: Degraded — <reason>`.
+- `{STAGE_STATUS}`: One of `Status: Verified` (only when Phase 4 audit + verification completed cleanly with no unresolved material blockers), `Status: Relay — Gen N` (mid-convergence generational handoff to a fresh 0% Gen N+1 Master after ~3–4 rounds), `Status: Unaudited Draft`, or `Status: Degraded — <reason>`.
 - `{PRECOMMITTED_INTENT}`: The core experiential or functional intent locked before execution starts (used later to arbitrate Blind Intent Echo without post-hoc excuses).
 - `{ADOPTED_ITEMS}`: Enthusiast hooks, craft standards, and pass sequence adopted by the Master for real target constraints.
 - `{CUT_ITEMS_AND_REASONS}`: Wishlist items explicitly cut by the Master with blunt rationale.
@@ -29,7 +29,7 @@ Use these formats directly inside the Master (L2 orchestrator) session. Replace 
 - `{REVISION_SURFACES}`: The specific scenes, modules, or artifact sections slated for rewrite (in a Phase 3 overhaul) or chosen for repair (in Step 4C) where regressions must be prevented.
 - `{NONVERBAL_TASTE_AND_COUNTEREXAMPLES}`: Concrete craft taste, lived judgments, and hard-won counterexamples ("why fake versions fail") distilled from live memory.
 - `{PROTECTED_INVARIANTS}`: Load-bearing strengths and canon boundaries that downstream stages must preserve.
-- `{OPEN_SEAMS_AND_NEXT_STAGE}`: Unresolved seams, known limits, and exact entry cues for the next fresh 0% session.
+- `{OPEN_SEAMS_AND_NEXT_STAGE}`: Unresolved seams, known limits, remaining verified defects (when handing off as `Status: Relay — Gen N`), and exact entry cues for the next fresh 0% session.
 - `{HANDOFF_SUMMARY}`: Concise 4–8 line executive summary of the self-distilled `{OUTPUT_DIRECTORY}/Intent.md` for the user delivery report.
 - `{KEY_DISCOVERIES_OR_DELIVERABLES}`: Concise summary of verified findings or deliverables in `{USER_LANGUAGE}`.
 - `{REPAIR_SUMMARY}`: Summary of verified defects fixed, Protect-List survival checks, critic/verifier independence mode, and re-verification status in `{USER_LANGUAGE}`.

@@ -630,8 +630,11 @@ class BottegaContractTest(unittest.TestCase):
 
     def test_quality_convergence_no_arbitrary_round_cap(self) -> None:
         self.assertAnchors(self.text, "SKILL.md",
-                           "**Quality-First Convergence:**",
+                           "**Quality-First Convergence & Generational Relay:**",
                            "Continue audit/repair rounds while material defects shrink and converge",
+                           "**~3–4 audit/repair rounds**",
+                           "`Status: Relay — Gen N`",
+                           "**fresh 0% Master (Gen N+1)**",
                            "discard the flawed pass and backtrack upstream")
         self.assertNotIn("Hard cap: 2 review/repair rounds", self.text)
 
