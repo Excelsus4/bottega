@@ -1,9 +1,9 @@
 ---
-description: Short alias for /bottega - intent-preserving delegation workshop with enthusiast and guild discovery, director cut, blind audit, and self-distilled Intent.md
-argument-hint: "[--study-only | --from-intent <dir>...] <what to study, design, craft, or audit>"
+description: Short alias for /bottega - composable delegation toolkit with L3 role presets, director cut, blind audit + L3 verifier, and self-distilled Intent.md
+argument-hint: "[--study-only | --from-intent <dir>... | --discover | --review | --distill] <subject, artifacts, or intent>"
 ---
 
 Read and execute the installed `bottega` skill (from the active plugin's `skill/bottega/SKILL.md` or `~/.claude/skills/bottega/SKILL.md`) on the request below.
-Honor the requested scope boundary: in `--study-only` mode (or when asked only to study or audit), write strictly inside the designated output folder and keep the production repository read-only.
+Honor the L2 Context Shielding rule (dispatch L3 role cards under `references/roles/*.md` by pointer without reading their bodies into the orchestrator) and the requested scope boundary: in `--study-only`, `--discover`, or read-only `--review` modes, keep the production repository read-only and write strictly inside the designated output folder.
 
 $ARGUMENTS

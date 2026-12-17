@@ -17,15 +17,15 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/%EC%BD%94%EC%96%B4_%EA%B5%AC%EC%84%B1-%ED%8F%89%EB%AC%B8_%ED%8C%8C%EC%9D%BC_2%EA%B0%9C-8E2F21?style=for-the-badge" alt="평문 파일 2개" />
+  <img src="https://img.shields.io/badge/%EC%BD%94%EC%96%B4_%EA%B5%AC%EC%84%B1-%EC%88%9C%EC%88%98_%ED%8F%89%EB%AC%B8_%ED%88%B4%ED%82%B7-8E2F21?style=for-the-badge" alt="순수 평문 툴킷" />
   <img src="https://img.shields.io/badge/%EC%BD%94%EC%96%B4_%EC%9D%98%EC%A1%B4%EC%84%B1-0-5C4E3F?style=for-the-badge" alt="코어 의존성 0" />
-  <img src="https://img.shields.io/badge/%EC%9B%8C%ED%81%AC%ED%94%8C%EB%A1%9C%EC%9A%B0-%EC%9C%84%EC%9E%84_%EC%B2%A0%ED%95%99-2F5D62?style=for-the-badge" alt="위임 철학" />
+  <img src="https://img.shields.io/badge/%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98-L2%2FL3_%EC%97%AD%ED%95%A0_%ED%88%B4%ED%82%B7-2F5D62?style=for-the-badge" alt="L2/L3 역할 툴킷" />
   <img src="https://img.shields.io/badge/%EC%A7%80%EC%9B%90_%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-Claude_Code_%7C_Antigravity_%7C_Codex-B83B2A?style=for-the-badge" alt="Claude Code, Antigravity, Codex CLI" />
 </p>
 
 > *'보테가(Bottega)'는 르네상스 거장의 공방입니다 — 거장(디렉터)이 작품의 고삐를 쥐고 방향을 결정하는 동안, 도제와 장인들이 원전을 직접 관찰하고, 변명 없이 매 패스를 검수하며, 살아있는 감각을 다음 작업대로 넘겨주던 제작 현장입니다.*
 >
-> **Bottega**(`/bottega`, `/btg`)는 **평문 코어 파일 2개**로 동작하는 범용 위임 철학·공방 스킬입니다 — **하드코딩된 도메인 체크리스트 0개, 블라인드 의도 역복원 + 보호 목록(Protect List), 그리고 종료 1턴 자기 증류 `Intent.md` 핸드오프.**
+> **Bottega**(`/bottega`, `/btg`)는 **L2 오케스트레이터와 L3 역할 카드(`roles/*.md`)를 물리적으로 분리한 순수 평문 위임 툴킷**입니다 — **8종 L3 프리셋 골라쓰기, 한 줄 원자 호출(`--discover`, `--review`, `--distill`), 커스텀 역할 제작(`role_forger.md`), 그리고 종료 1턴 자기 증류 `Intent.md` 핸드오프.**
 
 </div>
 
@@ -53,9 +53,11 @@ LLM에서도 착수 전에 이 두 질문을 **서로 깨끗이 격리된 컨텍
 
 ---
 
-## 🏛️ Bottega 작동 원리: 의뢰 진입 + 5대 보편 위임 단계
+## 🏛️ Bottega 작동 원리: L2 컨텍스트 보호 + 조합형 L3 역할 프리셋
 
-**Bottega**는 **의뢰인(Patron)**(최소 의도 전달) · **마스터(Master)**(절삭·실행·중재·자기 증류를 맡는 메인 세션) · **격리 도제(Isolated Apprentices)**(탐색·스카우트·블라인드 감사를 맡는 새 컨텍스트 서브에이전트) 3역할로 공방을 운영합니다:
+**Bottega**는 **L2 오케스트레이션**과 **L3 전용 역할 프롬프트 카드(`references/roles/*.md`)**를 파일 단위로 물리 분리합니다:
+- **L2 컨텍스트 오염 차단:** **마스터(L2 오케스트레이터)**는 `references/roles/*.md` 본문을 직접 열거나 복사하지 않고, L3 서브에이전트에 **역할 카드 경로 + 허용 입력만 담은 3줄 포인터**만 넘깁니다. 강도 높은 결함 사냥·전수 스캔 문구가 L2 자체의 사고를 과잉 검열 모드로 물들이는 현상을 원천 차단합니다.
+- **고정 레일이 아니라 프리셋 툴킷:** 업무 타입에 따라 필요한 L3 역할만 골라 조합하거나(`--discover`, `--review`, `--distill`, `--study-only`, `--from-intent`, Full Workshop), 프리셋에 없는 특화 렌즈가 필요하면 **`roles/role_forger.md`**로 로컬 커스텀 역할 카드를 즉시 생성해 씁니다. *(실전 3~4회 검증 후 계속 쓸모가 입증된 커스텀 역할은 오너 허가하에 `Excelsus4/bottega` PR 제안을 권장합니다.)*
 
 <p align="center">
   <img src="./assets/architecture.svg" alt="Bottega v0.2 의도 보존 위임 공방 아키텍처 다이어그램" width="100%" />
@@ -74,7 +76,7 @@ LLM에서도 착수 전에 이 두 질문을 **서로 깨끗이 격리된 컨텍
 4. **Phase 4 — 인식론적 다면 감사: 광역 추출 → L3 원문 대조 필터 → 타깃 보호 목록 *(작가 변명 금지)*:**
    - 검수자들이 **무엇을 아는가**에 따라 역할을 갈라 **관찰과 결함만** 반환하고(**PASS/FAIL 판정·점수·권고안 금지**), 오독 노이즈로부터 **마스터(오케스트레이터)의 컨텍스트 윈도우를 보호**합니다:
      - **Step 4A — Recall-First 광역 추출 (병렬 격리 L3):** **검수자 A — 블라인드 관객 & 결함 사냥꾼 (컨텍스트 0% · `charter.md` 전달 금지)**이 **블라인드 의도 역복원** + 문서 전 구간 결함 스캔을 수행하고, **검수자 B — 구현-블라인드 오타쿠 (정전 + 사전 의도 · 작가 코드/변명 차단)**가 안 쓰인 체호프의 총·정전 모순·도메인 트레이드오프 실패를 끝까지 훑습니다. 오독은 다음 단계에서 싸게 거를 수 있지만 놓친 결함은 복구 불가하므로 조기 종료 없이 넓게 긁습니다.
-     - **Step 4B — 원문 대조 필터 & 타깃 보호 목록 (별도 읽기 전용 L3):** 별도의 **원문 대조 검증기(`Template 5D`, 가급적 교차 모델)**가 raw 결함 목록을 원문과 대조해 오독(`X`)을 기각하고 중복(`D`)을 병합해 **압축된 검증 원장(Verified Ledger)**만 마스터에게 전달합니다. 수정 착수 전 **타깃 보호 목록(`Template 5C`)**으로 건드릴 구간의 핵심 자산(*바뀌면 무엇이 깨지는지* 명시)을 잠가 수정 회귀를 막습니다.
+     - **Step 4B — 원문 대조 필터 & 타깃 보호 목록 (별도 읽기 전용 L3):** 별도의 **원문 대조 검증기(`roles/verifier.md`, 가급적 교차 모델)**가 raw 결함 목록을 원문과 대조해 오독(`X`)을 기각하고 중복(`D`)을 병합해 **압축된 검증 원장(Verified Ledger)**만 마스터에게 전달합니다. 수정 착수 전 **타깃 보호 목록(`roles/protect_guard.md`)**으로 건드릴 구간의 핵심 자산(*바뀌면 무엇이 깨지는지* 명시)을 잠가 수정 회귀를 막습니다.
    - **Step 4C — 마스터 최종 재정:** 마스터는 정제된 검증 원장과 보호 목록만 받아 사전 의도와 대조(*의도에 있었는데 못 읽히면 표현 강화, 의도에 없는데 군더더기로 지목되면 즉시 삭제*)하고 수정을 지시합니다(게이트당 **최대 2라운드** 상한).
 5. **Phase 5 — 종료 1턴 자기 증류(`Intent.md`) → 0% 새 세션 핸드오프:**
    - 무거운 세션을 억지로 포크하지 않고(자동 컴팩 → 의도 희석), 외부 요약자에도 의존하지 않습니다(비언어적 감각·반례 소실).
@@ -110,19 +112,13 @@ LLM에서도 착수 전에 이 두 질문을 **서로 깨끗이 격리된 컨텍
 - **Hard Constraints & Output Boundary:** Keep docs/lore/ and Acts 2-3 untouched; save study notes, charter.md, and Intent.md under ../studies/act1_story/
 ```
 
-#### 변명 없이 감사하는 프롬프트 (Template 5A — 블라인드 관객 & 결함 사냥꾼)
+#### 변명 없이 감사하는 포인터 위임 (`references/roles/blind_critic.md`)
 ```text
+Read <bottega-skill-dir>/references/roles/blind_critic.md and follow it strictly.
 Respond in Korean.
-
-Inspect only the artifacts below:
-/abs/path/to/docs/story/01_characters.md, /abs/path/to/docs/story/02_act1.md
-
-Perform two tasks strictly from observable evidence:
-1. Blind Intent Echo: Without any explanation from the author, state in 3 concise lines what draws attention first and what intent or feeling the work actually communicates; then point out concrete elements whose purpose is unclear or that could be removed without weakening the work.
-2. Recall-First Exhaustive Defect Hunt: Sweep every section of the artifacts from start to finish and list every concrete defect — anything broken, contradictory, out-of-scale, unsupported by evidence, or collapsing believability — ordered roughly from most severe to least severe, citing exact observable evidence for each. Do not stop early after the first obvious cluster; missing a real defect is worse than flagging a borderline one, because a downstream verifier will check every claim against source ground truth. Still do not split one root cause into redundant duplicates.
-
-Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations. Do not edit files.
+Artifacts: /abs/path/to/docs/story/01_characters.md, /abs/path/to/docs/story/02_act1.md
 ```
+*(L2는 `blind_critic.md` 본문을 읽지 않으며, 검수자 A가 디스크에서 직접 전수 스캔 지침을 읽고 실행한 뒤, 별도 L3 `verifier.md`가 원문 대조로 오독·중복을 걸러 정제된 원장만 L2에 넘깁니다.)*
 
 </details>
 
@@ -138,11 +134,12 @@ Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommen
 
 ---
 
-## 🚀 설치 및 사용법 (평문 코어 파일 2개 · 코어 의존성 0)
+## 🚀 설치 및 사용법 (순수 평문 툴킷 · 코어 의존성 0)
 
-Bottega 스킬 코어는 [`skill/bottega/`](./skill/bottega/) 아래 **검사 가능한 평문 파일 2개**뿐입니다 *(영상 본래 매체 레퍼런스 공부 시에는 영상 모달 지원 호스트나 `ffmpeg` 같은 로컬 미디어 도구가 추가로 필요하며, 미지원 환경에서는 정적 사진으로 억지 추정하지 않고 한계를 명시합니다)*:
-- [`SKILL.md`](./skill/bottega/SKILL.md) — 5대 보편 위임 공리, 3종 실행 모드(`--study-only` / `--from-intent` / Full Workshop), 선택적 도메인 렌즈(비주얼·영상 프록시 위생 / 내러티브·시스템), 크로스 에이전트 격리 규칙
-- [`references/prompt_templates.md`](./skill/bottega/references/prompt_templates.md) — `{USER_LANGUAGE}` 현지화 10종 템플릿(`1`, `2A`, `2B`, `3`, `4`, `5A`, `5B`, `5C`, `5D`, `6`): 최소 의뢰 · 이중 탐색 · 마스터 절삭 · 근거 스카우트 · 광역 블라인드/오타쿠 비평가 · L3 원문 대조 필터 · 타깃 보호 목록 · 자기 증류 `Intent.md` 핸드오프
+Bottega 스킬 코어는 [`skill/bottega/`](./skill/bottega/) 아래 **검사 가능한 순수 평문 파일**로만 구성됩니다 *(영상 본래 매체 레퍼런스 공부 시에는 영상 모달 지원 호스트나 `ffmpeg` 같은 로컬 미디어 도구가 추가로 필요하며, 미지원 환경에서는 정적 사진으로 억지 추정하지 않고 한계를 명시합니다)*:
+- [`SKILL.md`](./skill/bottega/SKILL.md) — **L2 오케스트레이터 매뉴얼**: 5대 보편 위임 공리, L2 컨텍스트 보호 원칙, L3 프리셋 인덱스, 풀/원자 실행 모드(`--discover`, `--review`, `--distill`, `--study-only`, `--from-intent`), 선택적 도메인 렌즈, 크로스 에이전트 격리 규칙
+- [`references/master_templates.md`](./skill/bottega/references/master_templates.md) — **L2 전용 서식 3종**: `Template 1` 최소 의뢰, `Template 2` 마스터 절삭 `charter.md`, `Template 3` 자기 증류 `Intent.md` 및 결과 보고서
+- [`references/roles/`](./skill/bottega/references/roles/) — **독립 L3 역할 프리셋 8종**(L2가 읽지 않고 경로 포인터로 위임): `enthusiast.md`, `guild.md`, `scout.md`, `blind_critic.md`, `connoisseur.md`, `verifier.md`, `protect_guard.md`, 그리고 `role_forger.md`(업무 맞춤형 커스텀 역할 생성기 · 3~4회 실전 검증 후 오너 허가하에 업스트림 PR 제안 안내 포함)
 
 **Claude Code**에서는 플러그인 매니페스트로 바로 설치하거나, 로컬 체크아웃에서 설치 스크립트를 실행할 수 있습니다:
 
@@ -194,8 +191,10 @@ cp -r skill/bottega ~/.codex/skills/bottega
 대상 워크스페이스에서 에이전트를 열고 Bottega를 명시적으로 호출하세요:
 
 ```text
-/bottega --study-only docs/lore/ 정전 기준으로 1막 전략 맵들의 전술 동선과 로어 정합성을 감사하고 ../studies/act1_audit/에 Intent.md와 charter.md를 자기 증류해줘
+/bottega --review docs/story/01_characters.md docs/story/02_act1.md   # 진행 중 세션에서 보테가식 리뷰만 단독 호출
+/btg --study-only docs/lore/ 정전 기준으로 1막 전략 맵들의 전술 동선과 로어 정합성을 감사하고 ../studies/act1_audit/에 Intent.md와 charter.md를 자기 증류해줘
 /btg --from-intent ../studies/world/ ../studies/gameplay/ 새 0% 세션에서 Stage 1 레이아웃을 통합 재구축해줘
+/btg --distill ../studies/current_stage/ 다음 0% 새 세션을 위해 Intent.md를 자기 증류해줘
 ```
 
 | 호스트 | 호출 방식 | 깨끗한 서브에이전트 격리 (탐색·스카우트·검수) | 단계 간 핸드오프 (무거운 포크 금지) |

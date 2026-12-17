@@ -55,7 +55,8 @@ function Test-SkillRoot([string]$Dir) {
     if (-not $Dir) { return $false }
     return (
         (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\SKILL.md") -PathType Leaf) -and
-        (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\references\prompt_templates.md") -PathType Leaf)
+        (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\references\master_templates.md") -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\references\roles\blind_critic.md") -PathType Leaf)
     )
 }
 

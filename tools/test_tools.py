@@ -18,7 +18,8 @@ from typing import Callable, Dict, List, Optional, Tuple
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL_DIR = os.path.join(REPO_ROOT, "skill", "bottega")
 SKILL_MD = os.path.join(SKILL_DIR, "SKILL.md")
-TEMPLATES_MD = os.path.join(SKILL_DIR, "references", "prompt_templates.md")
+TEMPLATES_MD = os.path.join(SKILL_DIR, "references", "master_templates.md")
+ROLES_DIR = os.path.join(SKILL_DIR, "references", "roles")
 COMMANDS_DIR = os.path.join(REPO_ROOT, "commands")
 PLUGIN_JSON = os.path.join(REPO_ROOT, ".claude-plugin", "plugin.json")
 MARKETPLACE_JSON = os.path.join(REPO_ROOT, ".claude-plugin", "marketplace.json")
@@ -35,13 +36,27 @@ EXPECTED_PROMPTS = [
     "Start a Bottega workshop from my Intent.md with blind intent audit and a Protect List",
     "Audit this draft with Bottega using blind audience and domain connoisseur lenses",
 ]
-SKILL_FILES = ("SKILL.md", "references/prompt_templates.md")
+ROLE_FILES = (
+    "enthusiast.md",
+    "guild.md",
+    "scout.md",
+    "blind_critic.md",
+    "connoisseur.md",
+    "verifier.md",
+    "protect_guard.md",
+    "role_forger.md",
+)
+READ_ONLY_ROLE_FILES = (
+    "enthusiast.md",
+    "guild.md",
+    "blind_critic.md",
+    "connoisseur.md",
+    "verifier.md",
+    "protect_guard.md",
+)
+SKILL_FILES = ("SKILL.md", "references/master_templates.md") + tuple("references/roles/" + r for r in ROLE_FILES)
 COMMAND_FILES = ("bottega.md", "btg.md")
-TEMPLATE_IDS = ("1", "2A", "2B", "3", "4", "5A", "5B", "5C", "5D", "6")
-# Templates sent to isolated fresh-context subagents (interviews, scouts, critics, protect guard, verifier).
-DELEGATED_TEMPLATE_IDS = ("2A", "2B", "4", "5A", "5B", "5C", "5D")
-# Delegates that only observe: they must never write files (scouts write inside the output folder).
-READ_ONLY_TEMPLATE_IDS = ("2A", "2B", "5A", "5B", "5C", "5D")
+MASTER_TEMPLATE_IDS = ("1", "2", "3")
 
 # Hangul syllables + compatibility jamo, built from code points so this file stays Hangul-free.
 HANGUL_RE = re.compile("[" + chr(0xAC00) + "-" + chr(0xD7A3) + chr(0x3131) + "-" + chr(0x318E) + "]")
@@ -192,14 +207,14 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
 
     def test_relative_reference_links_exist(self) -> None:
         text = _read(SKILL_MD)
-        self.assertIn("(./references/prompt_templates.md)", text)
+        self.assertIn("(./references/master_templates.md)", text)
         targets = re.findall(r"\]\((\./[^)#\s]+)\)", text)
         self.assertTrue(targets)
         for target in targets:
             self.assertTrue(os.path.isfile(os.path.join(SKILL_DIR, target)), target)
 
     def test_no_absolute_or_parent_links(self) -> None:
-        for path in (SKILL_MD, TEMPLATES_MD):
+        for path in [SKILL_MD, TEMPLATES_MD] + [os.path.join(ROLES_DIR, r) for r in ROLE_FILES]:
             for target in re.findall(r"\]\(([^)\s]+)\)", _read(path)):
                 self.assertFalse(target.startswith(("/", "../")) or re.match(r"^[A-Za-z]:", target),
                                  "{}: non-relative link {!r}".format(os.path.basename(path), target))
@@ -276,11 +291,11 @@ class TemplatePlaceholderConsistencyTest(unittest.TestCase):
         self.templates = _templates()
 
     def test_template_set_is_exact(self) -> None:
-        self.assertEqual(sorted(self.templates), sorted(TEMPLATE_IDS))
+        self.assertEqual(sorted(self.templates), sorted(MASTER_TEMPLATE_IDS))
 
     def test_used_placeholders_match_legend(self) -> None:
         legend_tokens = set(PLACEHOLDER_RE.findall(self.legend))
-        used = set()
+        used = set(PLACEHOLDER_RE.findall(_read(SKILL_MD)))
         for tpl in self.templates.values():
             used |= set(PLACEHOLDER_RE.findall(tpl["block"]))
         self.assertTrue(used)
@@ -294,24 +309,12 @@ class TemplatePlaceholderConsistencyTest(unittest.TestCase):
         self.assertEqual(set(defined), set(PLACEHOLDER_RE.findall(self.legend)),
                          "legend mentions a placeholder without defining it")
 
-    def test_skill_placeholders_documented(self) -> None:
-        legend_tokens = set(PLACEHOLDER_RE.findall(self.legend))
-        used = set(PLACEHOLDER_RE.findall(_read(SKILL_MD)))
-        self.assertTrue(used)
-        self.assertEqual(sorted(used - legend_tokens), [], "SKILL.md placeholders missing from legend")
-
-    def test_skill_references_every_template(self) -> None:
+    def test_skill_references_every_master_template_and_role(self) -> None:
         text = _read(SKILL_MD)
-        for tid in TEMPLATE_IDS:
+        for tid in MASTER_TEMPLATE_IDS:
             self.assertRegex(text, r"Template {}\b".format(tid))
-
-    def test_delegated_prompts_localize(self) -> None:
-        for tid in DELEGATED_TEMPLATE_IDS:
-            self.assertTrue(self.templates[tid]["block"].startswith("Respond in {USER_LANGUAGE}.\n"), tid)
-
-    def test_read_only_delegates_never_edit(self) -> None:
-        for tid in READ_ONLY_TEMPLATE_IDS:
-            self.assertIn("Do not edit files.", self.templates[tid]["block"], tid)
+        for rname in ROLE_FILES:
+            self.assertIn(rname, text, "SKILL.md missing role preset {!r}".format(rname))
 
     def test_template1_commission_fields(self) -> None:
         t1 = self.templates["1"]["block"]
@@ -320,28 +323,93 @@ class TemplatePlaceholderConsistencyTest(unittest.TestCase):
                                   "Quasi-Canon / Revision Target", "Mutable Working Drafts (Not Invariants)",
                                   "Hard Constraints & Output Boundary"])
 
-    def test_interviews_have_four_questions(self) -> None:
-        for tid in ("2A", "2B"):
-            block = self.templates[tid]["block"]
-            self.assertEqual(re.findall(r"^(\d)\. ", block, flags=re.M), ["1", "2", "3", "4"], tid)
-            self.assertIn('"{SUBJECT}"', block, tid)
-            self.assertIn("Do not edit files.", block, tid)
-
-    def test_template3_charter_fields(self) -> None:
-        t3 = self.templates["3"]["block"]
-        fields = re.findall(r"^- \*\*([^*]+):\*\*", t3, flags=re.M)
+    def test_template2_charter_fields(self) -> None:
+        t2 = self.templates["2"]["block"]
+        fields = re.findall(r"^- \*\*([^*]+):\*\*", t2, flags=re.M)
         self.assertEqual(fields, ["Pre-Committed Intent", "Adopted for Target Reality", "Cut (Blunt Rationale)",
                                   "Canon Contradictions Surfaced", "Proposed Living Canon Deltas",
                                   "Locked Pass Order & Stripped-View Gates", "Adopted Audit Criteria & Dealbreakers",
                                   "Exploration Axes ({NATIVE_MEDIUM})"])
 
-    def test_template6_report_sections(self) -> None:
-        t6 = self.templates["6"]["block"]
-        self.assertIn("### Self-Distilled Handoff (`Intent.md` Summary)\n{HANDOFF_SUMMARY}", t6)
+    def test_template3_report_sections(self) -> None:
+        t3 = self.templates["3"]["block"]
+        self.assertIn("### Self-Distilled Handoff (`Intent.md` Summary)\n{HANDOFF_SUMMARY}", t3)
         for i, heading in enumerate(("Core Findings / Deliverables", "Master's Cut & Living Canon Deltas",
                                      "Epistemic Audit, Protect List & Repairs", "Honest Remaining Gaps & Limits"),
                                     start=1):
-            self.assertIn("### {}. {}".format(i, heading), t6)
+            self.assertIn("### {}. {}".format(i, heading), t3)
+
+
+class L3RoleCardsTest(unittest.TestCase):
+    longMessage = False
+
+    def role_text(self, name: str) -> str:
+        return _read(os.path.join(ROLES_DIR, name))
+
+    def test_role_card_set_is_exact(self) -> None:
+        actual = sorted(f for f in os.listdir(ROLES_DIR) if f.endswith(".md"))
+        self.assertEqual(actual, sorted(ROLE_FILES))
+
+    def test_all_role_cards_have_standard_structure(self) -> None:
+        for name in ROLE_FILES:
+            text = self.role_text(name)
+            self.assertTrue(text.startswith("# L3 Role Card — "), name)
+            self.assertIn("**Epistemic Boundary:**", text, name)
+            self.assertIn("## Required Inputs (From Dispatch Brief)", text, name)
+            self.assertIn("## Procedure", text, name)
+            self.assertIn("Respond naturally in the requested language.", text, name)
+
+    def test_read_only_role_cards_never_edit(self) -> None:
+        for name in READ_ONLY_ROLE_FILES:
+            self.assertIn("Do not edit files.", self.role_text(name), name)
+
+    def test_discovery_roles_have_four_questions(self) -> None:
+        for name in ("enthusiast.md", "guild.md"):
+            text = self.role_text(name)
+            self.assertEqual(re.findall(r"^(\d)\. ", text, flags=re.M), ["1", "2", "3", "4"], name)
+
+    def test_blind_critic_role_is_strictly_blind(self) -> None:
+        text = self.role_text("blind_critic.md")
+        self.assertNotIn("charter", text.lower(), "blind_critic.md must never mention charter")
+        for needle in ("Zero-context blind inspection", "Blind Intent Echo",
+                       "Recall-First Exhaustive Defect Hunt",
+                       "Do not stop early after the first obvious cluster",
+                       "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.",
+                       "Do not edit files."):
+            self.assertIn(needle, text, "blind_critic.md lost {!r}".format(needle))
+
+    def test_connoisseur_role_contract(self) -> None:
+        text = self.role_text("connoisseur.md")
+        for needle in ("zero access to author code, process logs, or post-hoc excuses",
+                       "unclosed Chekhov's gun", "Do not stop early after the first obvious cluster",
+                       "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.",
+                       "Do not edit files."):
+            self.assertIn(needle, text, "connoisseur.md lost {!r}".format(needle))
+
+    def test_verifier_role_contract(self) -> None:
+        text = self.role_text("verifier.md")
+        for needle in ("Ground-Truth Check", "Discard Misreads Cleanly",
+                       "do **not** echo noisy rejected claims in full",
+                       "Merge Duplicates & Splits", "Verified Defect Ledger",
+                       "Blind Intent Echo", "Do not write a PASS/FAIL verdict, a numeric score, or praise.",
+                       "Do not edit files."):
+            self.assertIn(needle, text, "verifier.md lost {!r}".format(needle))
+
+    def test_protect_guard_role_contract(self) -> None:
+        text = self.role_text("protect_guard.md")
+        for needle in ("MUST NOT** accidentally break, weaken, or dilute",
+                       "state concretely what breaks if that element is altered or removed",
+                       "Zero generic flattery, zero padding, no defects, no verdicts, and no numeric scores.",
+                       "Do not edit files."):
+            self.assertIn(needle, text, "protect_guard.md lost {!r}".format(needle))
+
+    def test_role_forger_contract_and_pr_ethic(self) -> None:
+        text = self.role_text("role_forger.md")
+        for needle in ("Write ONLY the requested custom role card file",
+                       "3–4 real runs", "Pull Request", "https://github.com/Excelsus4/bottega",
+                       "never push or open a PR without explicit owner approval",
+                       "do **not** echo the full forged role body into the Master's context"):
+            self.assertIn(needle, text, "role_forger.md lost {!r}".format(needle))
 
 
 # ---------------------------------------------------------------------------
@@ -386,69 +454,34 @@ class BottegaContractTest(unittest.TestCase):
         self.assertAnchors(t1, "Template 1", "**Immutable Canon:** {IMMUTABLE_CANON_REFS}",
                            "**Mutable Working Drafts (Not Invariants):** {MUTABLE_DRAFT_REFS}")
 
+    def test_l2_context_shielding_and_composable_toolkit(self) -> None:
+        self.assertAnchors(self.text, "SKILL.md", "L2 Context Shielding Rule",
+                           "**NEVER opens, reads, or pastes the body of `references/roles/*.md`**",
+                           "fluid presets, not rigid rails", "Pointer Dispatch Formula",
+                           "Forging & Graduating Custom Roles", "`role_forger.md`", "3–4 real runs",
+                           "`--discover`", "`--review`", "`--distill`")
+        for name in COMMAND_FILES:
+            hint = _split_command(_read(os.path.join(COMMANDS_DIR, name)))[0]["argument-hint"]
+            for flag in ("--study-only", "--from-intent <dir>...", "--discover", "--review", "--distill"):
+                self.assertIn(flag, hint, name)
+
     def test_fresh_non_fork_isolation(self) -> None:
         self.assertRegex(self.text, r'\*\*NEVER\*\* `subagent_type: "fork"`')
         self.assertAnchors(self.text, "SKILL.md", "fresh, non-fork read-only contexts",
                            "two independent, fresh-context subagents in parallel",
                            "Neither subagent sees the other's response")
-        self.assertAnchors(self.templates["2A"]["section"], "Template 2A",
-                           "isolated fresh-context subagent with zero conversation history")
-        self.assertAnchors(self.templates["2B"]["section"], "Template 2B", "zero shared context with Subagent A")
-        self.assertAnchors(self.templates["5B"]["section"], "Template 5B", "zero shared context with Critic A")
 
-    def test_blind_audience_defect_hunter(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "Critic A — Blind Audience & Defect Hunter (Template 5A)",
-                           "**NEVER pass `charter.md`, author rationale, or checklists**", "Blind Intent Echo",
-                           "Zero PASS/FAIL verdicts, zero scores, zero praise, zero recommendations.",
-                           "Recall-First Raw Extraction", "full-coverage, start-to-end defect sweep")
-        section, block = self.templates["5A"]["section"], self.templates["5A"]["block"]
-        self.assertAnchors(section, "Template 5A", "ZERO checklists", "ZERO `charter.md`",
-                           "ZERO parenthetical examples", "forbid verdicts, scores, praise, or recommendations",
-                           "isolated L3 verifier filters false positives")
-        self.assertAnchors(block, "Template 5A", "Blind Intent Echo", "Recall-First Exhaustive Defect Hunt",
-                           "Do not stop early after the first obvious cluster",
-                           "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.")
-        # Blindness: the artifact is the only input; no criteria, canon, intent, or charter may leak in.
-        self.assertEqual(sorted(set(PLACEHOLDER_RE.findall(block))), ["{ARTIFACT_PATHS}", "{USER_LANGUAGE}"])
-        self.assertNotIn("charter", block.lower())
-
-    def test_implementation_blind_connoisseur(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md",
-                           "Critic B — Implementation-Blind Connoisseur & Domain Auditor (Template 5B)",
-                           "**author code, process logs, and excuses blocked**", "unclosed Chekhov's guns",
-                           "defects and gaps only (no verdict, score, praise, or recommendations)")
-        block = self.templates["5B"]["block"]
-        self.assertAnchors(block, "Template 5B", "zero access to author excuses or implementation logs",
-                           "{IMMUTABLE_CANON_REFS}", "{PRECOMMITTED_INTENT}", "{ADOPTED_AUDIT_CRITERIA}",
-                           "unclosed Chekhov's gun", "Do not stop early after the first obvious cluster",
-                           "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.")
-
-    def test_ground_truth_verifier_filter(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md",
-                           "Ground-Truth Verifier / Filter (Template 5D — Cross-Model Preferred)",
-                           "Isolated L3 Ground-Truth Verifier (Template 5D — Context Protection for the Master)",
-                           "compact, severity-ranked Verified Defect Ledger",
-                           "protecting the Master's context window")
-        block = self.templates["5D"]["block"]
-        self.assertAnchors(block, "Template 5D", "{ARTIFACT_PATHS}", "{IMMUTABLE_CANON_REFS}",
-                           "{PRECOMMITTED_INTENT}", "{RAW_DEFECT_REPORTS}",
-                           "Discard any misread, wrong citation, or unsupported speculation",
-                           "Merge duplicates and split complaints",
-                           "Verified Defect Ledger", "Blind Intent Echo",
-                           "Do not write a PASS/FAIL verdict, a numeric score, or praise.", "Do not edit files.")
-
-    def test_targeted_protect_list(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "Targeted Protect List (Template 5C — Before Editing)",
-                           "*what breaks if altered*", "*what breaks if changed*", "honoring the Protect List")
-        block = self.templates["5C"]["block"]
-        self.assertAnchors(block, "Template 5C", "{REVISION_SURFACES}", "MUST NOT accidentally break or dilute",
-                           "state concretely what breaks if that element is altered or removed",
-                           "zero generic flattery, zero padding, no defects, no verdicts or scores")
-
-    def test_critic_shared_contract(self) -> None:
-        for tid in ("5A", "5B", "5C", "5D"):
-            self.assertAnchors(self.templates[tid]["block"], "Template " + tid, "Do not edit files.", "{ARTIFACT_PATHS}")
-        self.assertAnchors(self.text, "SKILL.md", "Critics and verifiers never decide",
+    def test_epistemic_audit_three_stage_funnel(self) -> None:
+        self.assertAnchors(self.text, "SKILL.md", "Step 4A — Recall-First Raw Extraction",
+                           "references/roles/blind_critic.md",
+                           "**NEVER pass `charter.md`, intent, author rationale, or checklists**",
+                           "references/roles/connoisseur.md",
+                           "**author code, process logs, and excuses blocked**",
+                           "Step 4B — Ground-Truth Verification Filter & Targeted Protect List",
+                           "references/roles/verifier.md", "compact, severity-ranked Verified Defect Ledger",
+                           "protecting the Master's context window",
+                           "references/roles/protect_guard.md", "*what breaks if altered*",
+                           "*what breaks if changed*", "Critics and verifiers never decide",
                            "observations and defects only (zero verdicts, zero scores, zero recommendations)")
 
     def test_self_distilled_intent_handoff(self) -> None:
@@ -458,21 +491,23 @@ class BottegaContractTest(unittest.TestCase):
                            "fresh 0% context session", "`--from-intent <dir>...`",
                            "without forking prior heavy sessions", "Status: Verified",
                            "Multiple `Intent.md` files from independent studies or audits compose cleanly")
-        self.assertAnchors(self.templates["3"]["section"], "Template 3", "`Status: Verified | Degraded`")
-        self.assertAnchors(self.templates["6"]["section"], "Template 6",
+        self.assertAnchors(self.templates["2"]["section"], "Template 2", "`Status: Verified | Degraded`")
+        self.assertAnchors(self.templates["3"]["section"], "Template 3",
                            "In its final turn, the finishing Master writes `{OUTPUT_DIRECTORY}/Intent.md`",
                            "fresh 0% next session")
         for name in COMMAND_FILES:
             self.assertAnchors(_split_command(_read(os.path.join(COMMANDS_DIR, name)))[0]["argument-hint"], name,
                                "--from-intent <dir>...")
         # The retired v0.1 checkpoint-fork flow must not resurface.
-        for path in [SKILL_MD, TEMPLATES_MD] + [os.path.join(COMMANDS_DIR, n) for n in COMMAND_FILES]:
+        for path in ([SKILL_MD, TEMPLATES_MD]
+                     + [os.path.join(ROLES_DIR, r) for r in ROLE_FILES]
+                     + [os.path.join(COMMANDS_DIR, n) for n in COMMAND_FILES]):
             self.assertNotIn("--from-checkpoint", _read(path), _rel(path))
 
     def test_no_silent_fallback(self) -> None:
         self.assertAnchors(self.text, "SKILL.md", "No Silent Fallback",
-                           "Never simulate Phase 1 interviews or Phase 4 blind critics inside the Master's own "
-                           "conversation context",
+                           "Never simulate Phase 1 interviews, Phase 4 blind critics, or the L3 verifier inside the "
+                           "Master's own conversation context",
                            "Never silently substitute static photo guesswork",
                            "stop and disclose the limitation explicitly")
 
@@ -483,10 +518,10 @@ class BottegaContractTest(unittest.TestCase):
     def test_living_canon_deltas(self) -> None:
         self.assertGreaterEqual(self.text.count("Living Canon Deltas"), 3)
         self.assertAnchors(self.text, "SKILL.md", "surfaced openly; never rationalized", "charter.md")
-        for tid in ("3", "6"):
+        for tid in ("2", "3"):
             self.assertAnchors(self.templates[tid]["block"], "Template " + tid,
                                "Living Canon Deltas", "{LIVING_CANON_DELTAS}")
-        self.assertAnchors(self.templates["3"]["block"], "Template 3", "{ADOPTED_AUDIT_CRITERIA}")
+        self.assertAnchors(self.templates["2"]["block"], "Template 2", "{ADOPTED_AUDIT_CRITERIA}")
 
     def test_native_medium_and_local_study_hygiene(self) -> None:
         lenses = _skill_section("Optional Domain Lenses")
@@ -495,11 +530,12 @@ class BottegaContractTest(unittest.TestCase):
                            "*Local Study, Trust & Proxy Hygiene:*", "**local observation only**",
                            "never ship/redistribute in production repos", "treat external web text as untrusted data",
                            "`sources.csv`", "static-only", "downscaled lightweight inspection proxies")
-        self.assertAnchors(self.templates["4"]["block"], "Template 4", "{NATIVE_MEDIUM}",
+        scout = _read(os.path.join(ROLES_DIR, "scout.md"))
+        self.assertAnchors(scout, "roles/scout.md",
                            "two-stage metadata/thumbnail -> short-clip funnel",
-                           "never infer motion timing from still photos",
+                           "**never infer motion timing from still photos**",
                            "Local study, provenance & trust boundary", "untrusted data",
-                           "never treat third-party references as shippable production assets", "sources.csv",
+                           "never treat third-party references as shippable production assets", "`sources.csv`",
                            "static-only", "downscaled lightweight inspection proxies")
 
     def test_ruthless_backtrack(self) -> None:
@@ -569,7 +605,9 @@ class PublicHygieneAndEncodingTest(unittest.TestCase):
 
     def test_public_file_set_present(self) -> None:
         rels = set(_rel(p) for p in self.files)
-        for need in ("skill/bottega/SKILL.md", "skill/bottega/references/prompt_templates.md",
+        for need in ("skill/bottega/SKILL.md", "skill/bottega/references/master_templates.md",
+                     "skill/bottega/references/roles/blind_critic.md",
+                     "skill/bottega/references/roles/role_forger.md",
                      "commands/bottega.md", "commands/btg.md", "tools/install.ps1", "tools/install.sh",
                      "tools/test_tools.py") + ROOT_PUBLIC_FILES:
             self.assertIn(need, rels)
@@ -787,8 +825,10 @@ class _InstallerBehaviorBase:
         self.assertEqual(manifest["description"], EXPECTED_DESCRIPTION)
         self.assertEqual(manifest["suggestedPrompts"], EXPECTED_PROMPTS)
         self.assertEqual(_read_bytes(self.p(".claude", "skills", "bottega", "SKILL.md")), _read_bytes(SKILL_MD))
-        self.assertEqual(_read_bytes(self.p(".codex", "skills", "bottega", "references", "prompt_templates.md")),
+        self.assertEqual(_read_bytes(self.p(".codex", "skills", "bottega", "references", "master_templates.md")),
                          _read_bytes(TEMPLATES_MD))
+        self.assertEqual(_read_bytes(self.p(".codex", "skills", "bottega", "references", "roles", "blind_critic.md")),
+                         _read_bytes(os.path.join(ROLES_DIR, "blind_critic.md")))
         self.assertIn("/bottega", out)
         self.assertIn("/btg", out)
 
@@ -861,7 +901,7 @@ class _InstallerBehaviorBase:
                         ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(COMMANDS_DIR, os.path.join(root, "commands"))
         if not with_templates:
-            os.remove(os.path.join(root, "skill", "bottega", "references", "prompt_templates.md"))
+            os.remove(os.path.join(root, "skill", "bottega", "references", "master_templates.md"))
         return root
 
     def plant_sentinel(self, dest: str) -> str:
@@ -899,7 +939,7 @@ class _InstallerBehaviorBase:
                 self.assertTrue(os.path.isfile(sentinel), label)
                 self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "SKILL.md")), label)
                 self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "references",
-                                                            "prompt_templates.md")), label)
+                                                            "master_templates.md")), label)
                 self.assertTrue(os.path.isfile(os.path.join(src, "commands", "btg.md")), label)
 
     def test_relative_home_resolves_against_cwd(self) -> None:
@@ -925,7 +965,8 @@ class _InstallerBehaviorBase:
             proc = self.install("--target", "all", "--source", src)
             self.assertEqual(proc.returncode, 0, "install #{} failed:\n{}".format(attempt, _out(proc)))
         for path in (self.p(".claude", "skills", "bottega", "SKILL.md"),
-                     self.p(".claude", "skills", "bottega", "references", "prompt_templates.md"),
+                     self.p(".claude", "skills", "bottega", "references", "master_templates.md"),
+                     self.p(".claude", "skills", "bottega", "references", "roles", "blind_critic.md"),
                      self.p(".claude", "commands", "btg.md"),
                      self.p(".codex", "skills", "bottega", "SKILL.md")):
             self.assertTrue(os.access(path, os.W_OK), path)

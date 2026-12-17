@@ -77,15 +77,15 @@ if [ -z "$SOURCE" ]; then
   if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
     SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
     for cand in "$SCRIPT_DIR" "$SCRIPT_DIR/.."; do
-      if [ -f "$cand/skill/$SKILL_NAME/SKILL.md" ] && [ -f "$cand/skill/$SKILL_NAME/references/prompt_templates.md" ]; then SOURCE="$(cd "$cand" && pwd)"; break; fi
+      if [ -f "$cand/skill/$SKILL_NAME/SKILL.md" ] && [ -f "$cand/skill/$SKILL_NAME/references/master_templates.md" ] && [ -f "$cand/skill/$SKILL_NAME/references/roles/blind_critic.md" ]; then SOURCE="$(cd "$cand" && pwd)"; break; fi
     done
   fi
   if [ -z "$SOURCE" ]; then
-    echo "error: local $DISPLAY_NAME checkout not found (expected skill/$SKILL_NAME/SKILL.md and references/prompt_templates.md next to or above this script)." >&2
+    echo "error: local $DISPLAY_NAME checkout not found (expected skill/$SKILL_NAME/SKILL.md, references/master_templates.md, and references/roles/ next to or above this script)." >&2
     echo "       Clone https://github.com/Excelsus4/bottega and run tools/install.sh from the checkout, or pass --source <repo root>." >&2
     exit 1
   fi
-elif [ ! -f "$SOURCE/skill/$SKILL_NAME/SKILL.md" ] || [ ! -f "$SOURCE/skill/$SKILL_NAME/references/prompt_templates.md" ]; then
+elif [ ! -f "$SOURCE/skill/$SKILL_NAME/SKILL.md" ] || [ ! -f "$SOURCE/skill/$SKILL_NAME/references/master_templates.md" ] || [ ! -f "$SOURCE/skill/$SKILL_NAME/references/roles/blind_critic.md" ]; then
   echo "error: $SOURCE/skill/$SKILL_NAME/SKILL.md not found or incomplete; pass --source <repo root> of a $DISPLAY_NAME checkout" >&2
   exit 1
 else

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="500" viewBox="0 0 1120 500" role="img" aria-labelledby="title summary">
-  <title id="title">Bottega Architecture · Intent-Preserving Delegation Workshop</title>
-  <desc id="summary">The patron commissions a full workshop or a study. Two isolated interviews inform the Master's Cut before study or execution. A fresh session can skip directly to Phase 3 after checking one or more verified Intent.md files and their charters for compatibility. Root flaws in work or audit send the Master back to the first failed gate. After audit, the Master distills the next Intent.md without forking the thread.</desc>
+  <title id="title">Bottega Architecture · Composable Intent-Preserving Delegation Toolkit</title>
+  <desc id="summary">The patron commissions a full workshop, study, or atomic toolkit mode (--discover, --review, --distill). L2 dispatches standalone L3 role presets (references/roles/*.md) by pointer without reading their bodies into orchestrator context, and can forge new custom L3 roles on demand. A fresh session can start at Phase 3 from verified Intent.md + charter.md folders, and Phase 5 self-distills the next Intent.md without forking heavy threads.</desc>
   <defs>
     <linearGradient id="parchment" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FAF6EE"/>
@@ -40,8 +40,8 @@
     <path d="M24 36V24H36 M1096 36V24H1084 M24 464V476H36 M1096 464V476H1084" stroke="#B8A482" opacity=".8"/>
   </g>
 
-  <text x="36" y="49" class="serif" style="font-size:22px">Bottega Architecture · Intent-Preserving Delegation Workshop</text>
-  <text x="36" y="70" style="font-size:13px;fill:#635647">Dual discovery informs the Master's Cut. Self-distilled Intent.md hands off cleanly to fresh 0% sessions.</text>
+  <text x="36" y="49" class="serif" style="font-size:22px">Bottega Architecture · Intent-Preserving Delegation Toolkit</text>
+  <text x="36" y="70" style="font-size:13px;fill:#635647">L2 dispatches isolated L3 role presets by pointer (zero context contamination). Self-distilled Intent.md hands off to fresh 0% sessions.</text>
   <text x="1084" y="48" text-anchor="end" class="red key">v0.2.0</text>
 
   <g transform="translate(36 88)">
@@ -56,8 +56,8 @@
     <path d="M132 131V188" stroke="#6A5B4B" marker-end="url(#sepia)"/>
     <path d="M560 131V188" stroke="#2F5D62" stroke-dasharray="5 3" marker-end="url(#teal)"/>
   </g>
-  <text x="147" y="156" class="key">Full workshop or <tspan class="command">--study-only</tspan></text>
-  <text x="147" y="173">Start with two independent interviews.</text>
+  <text x="147" y="156" class="key">Full workshop, <tspan class="command">--study-only</tspan> or atomic</text>
+  <text x="147" y="173">Pick presets (<tspan class="command">--discover</tspan> · <tspan class="command">--review</tspan> · <tspan class="command">--distill</tspan>) or forge roles.</text>
   <text x="575" y="156" class="key teal"><tspan class="command">--from-intent &lt;dir&gt;...</tspan> · Fresh 0% session</text>
   <text x="575" y="173">Verify paired Intent.md + charter.md folders and reconcile cuts.</text>
 
@@ -112,12 +112,12 @@
     <text x="17" y="23" class="phase">PHASE 4 · EPISTEMIC AUDIT</text>
     <text x="17" y="47" class="serif">Multi-Lens Audit</text>
     <path d="M17 60H178" stroke="#E3D8C5"/>
-    <text x="17" y="82" class="key">Recall Critics (Blind · Canon)</text>
+    <text x="17" y="82" class="key">Recall Critics (roles/*.md)</text>
     <text x="17" y="113" class="key">L3 Ground-Truth Filter</text>
     <text x="17" y="144" class="key">Targeted Protect List</text>
     <rect x="16" y="161" width="162" height="41" rx="5" fill="#FDF5F3" stroke="#D9A89F"/>
     <text x="97" y="178" class="key red note" text-anchor="middle">No verdicts · Max 2 rounds</text>
-    <text x="97" y="193" class="note" text-anchor="middle">Master sees verified only.</text>
+    <text x="97" y="193" class="note" text-anchor="middle">L2 never reads raw L3 noise</text>
   </g>
 
   <g transform="translate(892 192)">
