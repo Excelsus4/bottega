@@ -55,8 +55,10 @@ READ_ONLY_ROLE_FILES = (
     "protect_guard.md",
 )
 SKILL_FILES = ("SKILL.md", "references/master_templates.md") + tuple("references/roles/" + r for r in ROLE_FILES)
+INSTALLED_SKILL_FILES = SKILL_FILES + ("LICENSE",)
+LICENSE_PATH = os.path.join(REPO_ROOT, "LICENSE")
 COMMAND_FILES = ("bottega.md", "btg.md")
-MASTER_TEMPLATE_IDS = ("1", "2", "3")
+MASTER_TEMPLATE_IDS = ("1", "2", "3", "4")
 
 # Hangul syllables + compatibility jamo, built from code points so this file stays Hangul-free.
 HANGUL_RE = re.compile("[" + chr(0xAC00) + "-" + chr(0xD7A3) + chr(0x3131) + "-" + chr(0x318E) + "]")
@@ -104,9 +106,12 @@ def _posix_path(path: str) -> str:
     return path.replace("\\", "/")
 
 
-def _run(cmd: List[str], cwd: Optional[str] = None) -> subprocess.CompletedProcess:
+def _run(cmd: List[str], cwd: Optional[str] = None,
+         extra_env: Optional[Dict[str, str]] = None) -> subprocess.CompletedProcess:
     env = dict(os.environ)
     env["PYTHONIOENCODING"] = "utf-8"
+    if extra_env:
+        env.update(extra_env)
     return subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
 
 
@@ -117,9 +122,7 @@ def _out(proc: subprocess.CompletedProcess) -> str:
 class TempDirCase(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.mkdtemp(prefix="bottega-test-")
-
-    def tearDown(self) -> None:
-        _rmtree(self.tmp)
+        self.addCleanup(_rmtree, self.tmp)
 
 
 # ---------------------------------------------------------------------------
@@ -187,13 +190,24 @@ def _yaml_scalar(raw: str) -> str:
 
 
 class SkillFootprintAndFrontmatterTest(unittest.TestCase):
-    def test_exactly_two_skill_files(self) -> None:
+    def test_skill_file_footprint(self) -> None:
         found = []
         for dirpath, dirs, files in os.walk(SKILL_DIR):
             dirs[:] = [d for d in dirs if d != "__pycache__"]
             for f in files:
                 found.append(_posix_path(os.path.relpath(os.path.join(dirpath, f), SKILL_DIR)))
         self.assertEqual(sorted(found), sorted(SKILL_FILES))
+
+    def test_skill_md_concise_and_no_hardcoded_full_role_list(self) -> None:
+        text = _read(SKILL_MD)
+        lines = text.splitlines()
+        self.assertLessEqual(len(lines), 100, "SKILL.md grew beyond 100 lines ({})".format(len(lines)))
+        self.assertIn(
+            "Discover L3 presets dynamically across built-in `references/roles/`, project `.agents/bottega/roles/`, and `{OUTPUT_DIRECTORY}/roles/`",
+            text,
+        )
+        self.assertFalse(all(r in text for r in ROLE_FILES),
+                         "SKILL.md must discover L3 roles dynamically instead of hardcoding all 8 filenames")
 
     def test_frontmatter(self) -> None:
         fm = _frontmatter(_read(SKILL_MD))
@@ -256,12 +270,26 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
 # 2. template placeholder consistency
 # ---------------------------------------------------------------------------
 def _template_sections() -> Dict[str, str]:
-    text = _read(TEMPLATES_MD)
-    parts = re.split(r"^## ", text, flags=re.M)
-    sections = {}
-    for part in parts[1:]:
-        title, _, body = part.partition("\n")
-        sections[title.strip()] = body
+    """Split master_templates.md on top-level `## ` headings outside fenced code blocks."""
+    sections: Dict[str, str] = {}
+    current_title: Optional[str] = None
+    buf: List[str] = []
+    in_fence = False
+    for line in _read(TEMPLATES_MD).splitlines(keepends=True):
+        if line.startswith("```"):
+            in_fence = not in_fence
+            if current_title is not None:
+                buf.append(line)
+            continue
+        if not in_fence and line.startswith("## "):
+            if current_title is not None:
+                sections[current_title] = "".join(buf)
+            current_title = line[3:].strip()
+            buf = []
+        elif current_title is not None:
+            buf.append(line)
+    if current_title is not None:
+        sections[current_title] = "".join(buf)
     return sections
 
 
@@ -309,12 +337,10 @@ class TemplatePlaceholderConsistencyTest(unittest.TestCase):
         self.assertEqual(set(defined), set(PLACEHOLDER_RE.findall(self.legend)),
                          "legend mentions a placeholder without defining it")
 
-    def test_skill_references_every_master_template_and_role(self) -> None:
+    def test_skill_references_every_master_template(self) -> None:
         text = _read(SKILL_MD)
         for tid in MASTER_TEMPLATE_IDS:
             self.assertRegex(text, r"Template {}\b".format(tid))
-        for rname in ROLE_FILES:
-            self.assertIn(rname, text, "SKILL.md missing role preset {!r}".format(rname))
 
     def test_template1_commission_fields(self) -> None:
         t1 = self.templates["1"]["block"]
@@ -325,19 +351,53 @@ class TemplatePlaceholderConsistencyTest(unittest.TestCase):
 
     def test_template2_charter_fields(self) -> None:
         t2 = self.templates["2"]["block"]
+        self.assertTrue(t2.startswith("{STAGE_STATUS}\n"))
         fields = re.findall(r"^- \*\*([^*]+):\*\*", t2, flags=re.M)
         self.assertEqual(fields, ["Pre-Committed Intent", "Adopted for Target Reality", "Cut (Blunt Rationale)",
                                   "Canon Contradictions Surfaced", "Proposed Living Canon Deltas",
                                   "Locked Pass Order & Stripped-View Gates", "Adopted Audit Criteria & Dealbreakers",
                                   "Exploration Axes ({NATIVE_MEDIUM})"])
 
-    def test_template3_report_sections(self) -> None:
+    def test_template3_intent_handoff_sections(self) -> None:
         t3 = self.templates["3"]["block"]
-        self.assertIn("### Self-Distilled Handoff (`Intent.md` Summary)\n{HANDOFF_SUMMARY}", t3)
+        self.assertTrue(t3.startswith("{STAGE_STATUS}\n"))
+        self.assertIn("# Intent Handoff — {SUBJECT}", t3)
+        for field in ("Mode & Target Context", "Pre-Committed Intent", "Truth Tiers & Hard Constraints",
+                      "Locked Pass Order & Audit Criteria", "Artifacts / References"):
+            self.assertIn("- **{}:**".format(field), t3)
+        for i, heading in enumerate(("Non-Verbal Craft Taste & Concrete Counterexamples",
+                                     "Adopted Cuts & Protected Invariants",
+                                     "Canon Contradictions & Living Canon Deltas",
+                                     "Open Seams & Fresh-Session Entry Cues"),
+                                    start=1):
+            self.assertIn("## {}. {}".format(i, heading), t3)
+
+    def test_template4_report_sections(self) -> None:
+        t4 = self.templates["4"]["block"]
+        self.assertIn("### Self-Distilled Handoff (`Intent.md` Summary)\n{HANDOFF_SUMMARY}", t4)
+        self.assertIn("### Workshop Summary ({OPERATING_MODE})", t4)
         for i, heading in enumerate(("Core Findings / Deliverables", "Master's Cut & Living Canon Deltas",
                                      "Epistemic Audit, Protect List & Repairs", "Honest Remaining Gaps & Limits"),
                                     start=1):
-            self.assertIn("### {}. {}".format(i, heading), t3)
+            self.assertIn("### {}. {}".format(i, heading), t4)
+
+
+def _split_role_card(text: str) -> Tuple[List[str], Dict[str, str], str]:
+    """Parse a role card's 4-line YAML frontmatter header and return (keys_order, meta, body)."""
+    lines = text.splitlines()
+    assert len(lines) >= 7 and lines[0] == "---", "role card must start with YAML frontmatter fence"
+    assert lines[5] == "---", "role card must have an exact 4-line YAML frontmatter block"
+    keys: List[str] = []
+    meta: Dict[str, str] = {}
+    for line in lines[1:5]:
+        m = re.match(r"^([a-z_]+):\s*(.+)$", line)
+        assert m, "invalid role frontmatter line: {!r}".format(line)
+        key, val = m.group(1), m.group(2).strip()
+        assert key not in meta, "duplicate role frontmatter key: {!r}".format(key)
+        assert val, "empty role frontmatter value for {!r}".format(key)
+        keys.append(key)
+        meta[key] = val
+    return keys, meta, "\n".join(lines[6:])
 
 
 class L3RoleCardsTest(unittest.TestCase):
@@ -350,18 +410,26 @@ class L3RoleCardsTest(unittest.TestCase):
         actual = sorted(f for f in os.listdir(ROLES_DIR) if f.endswith(".md"))
         self.assertEqual(actual, sorted(ROLE_FILES))
 
-    def test_all_role_cards_have_standard_structure(self) -> None:
+    def test_all_role_cards_have_standard_structure_and_frontmatter(self) -> None:
         for name in ROLE_FILES:
             text = self.role_text(name)
-            self.assertTrue(text.startswith("# L3 Role Card — "), name)
-            self.assertIn("**Epistemic Boundary:**", text, name)
-            self.assertIn("## Required Inputs (From Dispatch Brief)", text, name)
-            self.assertIn("## Procedure", text, name)
-            self.assertIn("Respond naturally in the requested language.", text, name)
+            keys, meta, body = _split_role_card(text)
+            self.assertEqual(keys, ["role", "inputs", "withheld", "writes"], name)
+            self.assertEqual(meta["role"], os.path.splitext(name)[0], name)
+            self.assertTrue(body.startswith("# L3 Role Card — "), name)
+            self.assertIn("**Epistemic Boundary:**", body, name)
+            self.assertIn("## Required Inputs (From Dispatch Brief)", body, name)
+            self.assertIn("## Procedure", body, name)
+            self.assertIn("Respond naturally in the requested language.", body, name)
 
     def test_read_only_role_cards_never_edit(self) -> None:
         for name in READ_ONLY_ROLE_FILES:
-            self.assertIn("Do not edit files.", self.role_text(name), name)
+            _keys, meta, body = _split_role_card(self.role_text(name))
+            self.assertEqual(meta["writes"], "none (read-only)", name)
+            self.assertIn("Do not edit files.", body, name)
+        for name in set(ROLE_FILES) - set(READ_ONLY_ROLE_FILES):
+            _keys, meta, _body = _split_role_card(self.role_text(name))
+            self.assertNotEqual(meta["writes"], "none (read-only)", name)
 
     def test_discovery_roles_have_four_questions(self) -> None:
         for name in ("enthusiast.md", "guild.md"):
@@ -371,7 +439,7 @@ class L3RoleCardsTest(unittest.TestCase):
     def test_blind_critic_role_is_strictly_blind(self) -> None:
         text = self.role_text("blind_critic.md")
         self.assertNotIn("charter", text.lower(), "blind_critic.md must never mention charter")
-        for needle in ("Zero-context blind inspection", "Blind Intent Echo",
+        for needle in ("Zero-context blind inspection", "sibling metadata files", "Blind Intent Echo",
                        "Recall-First Exhaustive Defect Hunt",
                        "Do not stop early after the first obvious cluster",
                        "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.",
@@ -380,7 +448,11 @@ class L3RoleCardsTest(unittest.TestCase):
 
     def test_connoisseur_role_contract(self) -> None:
         text = self.role_text("connoisseur.md")
+        _keys, meta, _body = _split_role_card(text)
+        self.assertIn("protect_list_on_recheck", meta["inputs"])
         for needle in ("zero access to author code, process logs, or post-hoc excuses",
+                       "on post-edit re-checks the **Protect List** to verify no load-bearing strength regressed",
+                       "broken Protect-List invariant (when re-checking edits)",
                        "unclosed Chekhov's gun", "Do not stop early after the first obvious cluster",
                        "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.",
                        "Do not edit files."):
@@ -388,9 +460,21 @@ class L3RoleCardsTest(unittest.TestCase):
 
     def test_verifier_role_contract(self) -> None:
         text = self.role_text("verifier.md")
-        for needle in ("Ground-Truth Check", "Discard Misreads Cleanly",
+        _keys, meta, _body = _split_role_card(text)
+        self.assertIn("protect_list_on_recheck", meta["inputs"])
+        self.assertIn("prior_stage_intent_md", meta["inputs"])
+        for needle in ("Target Context & Scale", "Adopted Audit Criteria",
+                       "Protect List (on post-edit re-checks)",
+                       "Ground-Truth Check",
+                       '"removable filler" claim inside Critic A\'s Blind Intent Echo',
+                       "Discard Misreads Cleanly",
+                       "any Blind Intent Echo filler claim contradicted by the artifact",
                        "do **not** echo noisy rejected claims in full",
-                       "Merge Duplicates & Splits", "Verified Defect Ledger",
+                       "Merge Duplicates & Splits",
+                       "Independent Protect-List Survival Check (Re-Checks)",
+                       "Verified Defect Ledger",
+                       "only ground-truth-verified filler observations",
+                       "Protect-List survival results (when re-checking edits)",
                        "Blind Intent Echo", "Do not write a PASS/FAIL verdict, a numeric score, or praise.",
                        "Do not edit files."):
             self.assertIn(needle, text, "verifier.md lost {!r}".format(needle))
@@ -406,10 +490,18 @@ class L3RoleCardsTest(unittest.TestCase):
     def test_role_forger_contract_and_pr_ethic(self) -> None:
         text = self.role_text("role_forger.md")
         for needle in ("Write ONLY the requested custom role card file",
+                       "do **not** embed repository meta-notes or distribution instructions inside the forged L3 card",
+                       "**4-Line YAML Frontmatter Header:** Include `role`, `inputs`, `withheld`, and `writes`",
+                       "## Output Back to Master",
+                       "Optional note for the user:",
                        "3–4 real runs", "Pull Request", "https://github.com/Excelsus4/bottega",
-                       "never push or open a PR without explicit owner approval",
+                       "with owner approval",
                        "do **not** echo the full forged role body into the Master's context"):
             self.assertIn(needle, text, "role_forger.md lost {!r}".format(needle))
+        # Ensure the PR reminder lives strictly inside Output Back to Master, never in Procedure.
+        proc_body, _, master_out = text.partition("## Output Back to Master")
+        self.assertNotIn("Pull Request", proc_body)
+        self.assertIn("Pull Request", master_out)
 
 
 # ---------------------------------------------------------------------------
@@ -442,24 +534,30 @@ class BottegaContractTest(unittest.TestCase):
             self.assertIn(needle, haystack, "{} lost contract anchor {!r}".format(label, needle))
 
     def test_three_tier_truth_distinction(self) -> None:
-        axioms = _skill_section("The Five Universal Delegation Axioms")
-        self.assertAnchors(axioms, "SKILL.md axioms", "Truth Tiering", "Distinguish three truth tiers explicitly",
-                           "**Immutable Canon:**", "**Quasi-Canon / Revision Target:**",
-                           "**Mutable Working Drafts:**", "explicitly *not* invariants")
-        self.assertLess(axioms.index("**Immutable Canon:**"), axioms.index("**Quasi-Canon / Revision Target:**"))
-        self.assertLess(axioms.index("**Quasi-Canon / Revision Target:**"), axioms.index("**Mutable Working Drafts:**"))
-        self.assertAnchors(self.text, "SKILL.md", "never treating Mutable Working Drafts as unbreakable invariants",
-                           "Immutable Canon / Quasi-Canon / Mutable Drafts")
+        invariants = _skill_section("Non-Negotiable Invariants")
+        self.assertAnchors(invariants, "SKILL.md invariants", "Intent-Only Commission & 3-Tier Truth (Template 1)",
+                           "**Immutable Canon**", "**Quasi-Canon / Revision Target**",
+                           "**Mutable Working Drafts**", "*not* invariants")
+        self.assertLess(invariants.index("**Immutable Canon**"), invariants.index("**Quasi-Canon / Revision Target**"))
+        self.assertLess(invariants.index("**Quasi-Canon / Revision Target**"),
+                        invariants.index("**Mutable Working Drafts**"))
         t1 = self.templates["1"]["block"]
         self.assertAnchors(t1, "Template 1", "**Immutable Canon:** {IMMUTABLE_CANON_REFS}",
+                           "**Quasi-Canon / Revision Target:** {QUASI_CANON_REFS}",
                            "**Mutable Working Drafts (Not Invariants):** {MUTABLE_DRAFT_REFS}")
 
     def test_l2_context_shielding_and_composable_toolkit(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "L2 Context Shielding Rule",
-                           "**NEVER opens, reads, or pastes the body of `references/roles/*.md`**",
-                           "fluid presets, not rigid rails", "Pointer Dispatch Formula",
-                           "Forging & Graduating Custom Roles", "`role_forger.md`", "3–4 real runs",
-                           "`--discover`", "`--review`", "`--distill`")
+        self.assertAnchors(
+            self.text, "SKILL.md",
+            "L2 Context Shielding & Self-Describing Role Presets",
+            "Discover L3 presets dynamically across built-in `references/roles/`, project `.agents/bottega/roles/`, and `{OUTPUT_DIRECTORY}/roles/`",
+            "precedence: explicit dispatch path > built-in > project > output dir",
+            "**Header-Only Inspection:**",
+            "4-line YAML frontmatter header (`role`, `inputs`, `withheld`, `writes`)",
+            "**NEVER read or paste the `## Procedure` body into L2**",
+            "short file-path pointer", "`role_forger.md`",
+            "`--discover`", "`--review`", "`--distill`",
+        )
         for name in COMMAND_FILES:
             hint = _split_command(_read(os.path.join(COMMANDS_DIR, name)))[0]["argument-hint"]
             for flag in ("--study-only", "--from-intent <dir>...", "--discover", "--review", "--distill"):
@@ -467,34 +565,54 @@ class BottegaContractTest(unittest.TestCase):
 
     def test_fresh_non_fork_isolation(self) -> None:
         self.assertRegex(self.text, r'\*\*NEVER\*\* `subagent_type: "fork"`')
-        self.assertAnchors(self.text, "SKILL.md", "fresh, non-fork read-only contexts",
-                           "two independent, fresh-context subagents in parallel",
-                           "Neither subagent sees the other's response")
-
-    def test_epistemic_audit_three_stage_funnel(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "Step 4A — Recall-First Raw Extraction",
-                           "references/roles/blind_critic.md",
-                           "**NEVER pass `charter.md`, intent, author rationale, or checklists**",
-                           "references/roles/connoisseur.md",
-                           "**author code, process logs, and excuses blocked**",
-                           "Step 4B — Ground-Truth Verification Filter & Targeted Protect List",
-                           "references/roles/verifier.md", "compact, severity-ranked Verified Defect Ledger",
-                           "protecting the Master's context window",
-                           "references/roles/protect_guard.md", "*what breaks if altered*",
-                           "*what breaks if changed*", "Critics and verifiers never decide",
-                           "observations and defects only (zero verdicts, zero scores, zero recommendations)")
-
-    def test_self_distilled_intent_handoff(self) -> None:
         self.assertAnchors(self.text, "SKILL.md",
-                           "Self-Distilled Handoff (`Intent.md`) -> Fresh 0% Session (Never Fork Heavy Sessions)",
-                           "**final turn**", "self-distills a compact", "line `Intent.md`**",
-                           "fresh 0% context session", "`--from-intent <dir>...`",
-                           "without forking prior heavy sessions", "Status: Verified",
-                           "Multiple `Intent.md` files from independent studies or audits compose cleanly")
-        self.assertAnchors(self.templates["2"]["section"], "Template 2", "`Status: Verified | Degraded`")
+                           "two fresh isolated discovery interviews (enthusiast x guild) with zero cross-talk",
+                           "4A Extract (Parallel Read-Only L3s)",
+                           "fresh context; read-only")
+
+    def test_epistemic_audit_four_step_funnel(self) -> None:
+        self.assertAnchors(
+            self.text, "SKILL.md",
+            "Four-Step Epistemic Audit (Extract -> Verify -> Arbitrate -> Protect Before Edit)",
+            "4A Extract (Parallel Read-Only L3s)", "`blind_critic.md`",
+            "**explicit artifact file paths ONLY**",
+            "**NEVER** a mixed folder containing `charter.md`, `Intent.md`, or `audit/`; **NEVER** pass canon, intent, or checklists",
+            "`connoisseur.md`", "author code/logs/excuses blocked",
+            "zero verdicts, scores, praise, or recommendations",
+            "4B Verify & Filter", "`verifier.md`",
+            "{TARGET_CONTEXT_AND_SCALE}", "{ADOPTED_AUDIT_CRITERIA}",
+            "checks BOTH defect claims AND Blind Intent Echo filler claims",
+            "4C Arbitrate (Master)", "Verified Defect Ledger", "Blind Intent Echo",
+            "4D Protect Guard & Re-Check (Only When Editing)", "`protect_guard.md`",
+            "{REVISION_SURFACES}",
+            "pass the Protect List to `verifier.md` so every guard is independently verified against the edited artifacts",
+        )
+        # Step 4D Protect Guard must run AFTER 4C arbitration.
+        self.assertLess(self.text.index("4A Extract"), self.text.index("4B Verify & Filter"))
+        self.assertLess(self.text.index("4B Verify & Filter"), self.text.index("4C Arbitrate (Master)"))
+        self.assertLess(self.text.index("4C Arbitrate (Master)"),
+                        self.text.index("4D Protect Guard & Re-Check (Only When Editing)"))
+
+    def test_self_distilled_intent_handoff_and_status_state_machine(self) -> None:
+        self.assertAnchors(
+            self.text, "SKILL.md",
+            "Final-Turn Self-Distilled Handoff (`Intent.md`) & Status State Machine",
+            "Applies ONLY to modes that include Phase 5 (`Full Workshop`, `--study-only`, `--from-intent`, `--distill`); `--discover` ends at `charter.md` and `--review` ends at the Verified Defect Ledger (plus requested repairs).",
+            "Never fork a context-heavy session",
+            "**final turn**", "Template 3", "Template 4",
+            "Status Header Rule (Replace, Never Append)",
+            "`Status: In Progress`",
+            "`Status: Verified` — **ONLY** when Phase 4 completed in this stage with **zero unresolved material blockers**",
+            "`Status: Degraded — <reason>` — Phase 4 ran, **but** material defects were deferred/escalated",
+            "`Status: Unaudited Draft` — Phase 4 did not run in this stage",
+            "`--from-intent <dir>...`",
+            "**always write this stage's own `{OUTPUT_DIRECTORY}/charter.md`**",
+        )
+        self.assertAnchors(self.templates["2"]["section"], "Template 2", "`Status: In Progress`", "`{STAGE_STATUS}`")
         self.assertAnchors(self.templates["3"]["section"], "Template 3",
-                           "In its final turn, the finishing Master writes `{OUTPUT_DIRECTORY}/Intent.md`",
-                           "fresh 0% next session")
+                           "{OUTPUT_DIRECTORY}/Intent.md", "fresh 0% next session")
+        self.assertAnchors(self.templates["4"]["section"], "Template 4",
+                           "{OUTPUT_DIRECTORY}/Intent.md", "{OUTPUT_DIRECTORY}/charter.md")
         for name in COMMAND_FILES:
             self.assertAnchors(_split_command(_read(os.path.join(COMMANDS_DIR, name)))[0]["argument-hint"], name,
                                "--from-intent <dir>...")
@@ -505,31 +623,31 @@ class BottegaContractTest(unittest.TestCase):
             self.assertNotIn("--from-checkpoint", _read(path), _rel(path))
 
     def test_no_silent_fallback(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "No Silent Fallback",
-                           "Never simulate Phase 1 interviews, Phase 4 blind critics, or the L3 verifier inside the "
-                           "Master's own conversation context",
-                           "Never silently substitute static photo guesswork",
-                           "stop and disclose the limitation explicitly")
+        self.assertAnchors(self.text, "SKILL.md", "No Silent Fallback & Language Localization",
+                           "Never simulate isolated interviews, blind critics, or the L3 verifier inside L2's own context",
+                           "never substitute static guesses when video tools are unavailable",
+                           "stop and disclose limits explicitly")
 
     def test_hard_round_cap(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "Hard Round Cap (Max 2 Rounds)",
-                           "hard cap of 2 review/repair rounds", "stop and escalate transparently to the Patron")
+        self.assertAnchors(self.text, "SKILL.md",
+                           "**Hard cap: 2 review/repair rounds per gate**",
+                           "stop and escalate transparently to the Patron")
 
     def test_living_canon_deltas(self) -> None:
-        self.assertGreaterEqual(self.text.count("Living Canon Deltas"), 3)
-        self.assertAnchors(self.text, "SKILL.md", "surfaced openly; never rationalized", "charter.md")
-        for tid in ("2", "3"):
+        self.assertAnchors(self.text, "SKILL.md", "Canon Contradictions", "never rationalized",
+                           "Living Canon Deltas", "charter.md")
+        for tid in ("2", "3", "4"):
             self.assertAnchors(self.templates[tid]["block"], "Template " + tid,
                                "Living Canon Deltas", "{LIVING_CANON_DELTAS}")
         self.assertAnchors(self.templates["2"]["block"], "Template 2", "{ADOPTED_AUDIT_CRITERIA}")
 
     def test_native_medium_and_local_study_hygiene(self) -> None:
-        lenses = _skill_section("Optional Domain Lenses")
-        self.assertAnchors(lenses, "SKILL.md Optional Domain Lenses", "*Native Medium Rule:*",
-                           "**actual intact video clips**", "**never infer motion timing from still photos**",
-                           "*Local Study, Trust & Proxy Hygiene:*", "**local observation only**",
-                           "never ship/redistribute in production repos", "treat external web text as untrusted data",
-                           "`sources.csv`", "static-only", "downscaled lightweight inspection proxies")
+        invariants = _skill_section("Non-Negotiable Invariants")
+        self.assertAnchors(invariants, "SKILL.md invariants",
+                           "Grounded Work, Optional Media Hygiene & Ruthless Backtrack",
+                           "local study only", "`sources.csv`", "static-only viewers",
+                           "downscaled inspection proxies", "intact video clips",
+                           "**never infer motion timing from stills**")
         scout = _read(os.path.join(ROLES_DIR, "scout.md"))
         self.assertAnchors(scout, "roles/scout.md",
                            "two-stage metadata/thumbnail -> short-clip funnel",
@@ -539,19 +657,24 @@ class BottegaContractTest(unittest.TestCase):
                            "static-only", "downscaled lightweight inspection proxies")
 
     def test_ruthless_backtrack(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "Ruthless Backtrack Rule",
-                           "do NOT patch over or rationalize the flawed artifact",
-                           "Discard the flawed pass and backtrack upstream")
+        self.assertAnchors(self.text, "SKILL.md",
+                           "**discard the flawed pass and backtrack** rather than patching over it")
 
     def test_intent_only_commission(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "Clean-Slate Rule",
-                           "zero How-to steps and zero parenthetical examples")
+        self.assertAnchors(self.text, "SKILL.md",
+                           "Zero How-to procedures, zero parenthetical example lists, zero rejected legacy WIP")
         self.assertAnchors(self.templates["1"]["section"], "Template 1",
                            "Never include step-by-step How-to instructions, parenthetical examples, "
                            "or rejected legacy WIP")
 
-    def test_study_only_write_boundary(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "`--study-only`", "keep production repo strictly read-only")
+    def test_study_only_and_review_write_boundaries(self) -> None:
+        modes = _skill_section("Modes & Write Boundaries")
+        self.assertAnchors(
+            modes, "SKILL.md Modes",
+            "`--study-only`", "production repo strictly read-only", "`{OUTPUT_DIRECTORY}/roles/`",
+            "`--review`", "4D only if user explicitly requests repairs",
+            "Read-only over production repo by default (optional `{OUTPUT_DIRECTORY}/audit/` and `{OUTPUT_DIRECTORY}/roles/`); expands only to user-approved target files when repairs are requested",
+        )
         for name in COMMAND_FILES:
             self.assertAnchors(_read(os.path.join(COMMANDS_DIR, name)), name,
                                "keep the production repository read-only")
@@ -766,6 +889,27 @@ PS_FLAGS = {"--target": "-Target", "--agy-mode": "-AgyMode", "--dry-run": "-DryR
             "--source": "-Source", "--home": "-HomeDir"}
 
 
+def _link_dir(link_path: str, target_path: str) -> None:
+    """Create a directory junction on Windows (no elevation needed) or symlink on POSIX."""
+    if IS_WINDOWS:
+        proc = subprocess.run(["cmd", "/c", "mklink", "/J", link_path, target_path],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if proc.returncode != 0:
+            raise OSError("mklink /J failed: " + _out(proc))
+    else:
+        os.symlink(target_path, link_path, target_is_directory=True)
+
+
+def _unlink_dir_link(link_path: str) -> None:
+    """Remove a directory junction/symlink without touching its target contents."""
+    if not os.path.lexists(link_path):
+        return
+    if IS_WINDOWS:
+        os.rmdir(link_path)
+    else:
+        os.unlink(link_path)
+
+
 class _InstallerBehaviorBase:
     """Shared behavior mixin (not collected on its own); subclasses provide the shell runner."""
 
@@ -781,8 +925,11 @@ class _InstallerBehaviorBase:
             self.skipTest("shell not available")
         self.home = os.path.join(self.tmp, "home")
 
-    def install(self, *args: str, home: Optional[str] = None) -> subprocess.CompletedProcess:
-        return _run(self.build_cmd(["--home", home or self.home] + list(args)), cwd=self.tmp)
+    def install(self, *args: str, home: Optional[str] = None,
+                cwd: Optional[str] = None,
+                extra_env: Optional[Dict[str, str]] = None) -> subprocess.CompletedProcess:
+        return _run(self.build_cmd(["--home", home or self.home] + list(args)),
+                    cwd=cwd or self.tmp, extra_env=extra_env)
 
     def p(self, *parts: str) -> str:
         return os.path.join(self.home, *parts)
@@ -796,7 +943,8 @@ class _InstallerBehaviorBase:
         return sorted(found)
 
     def assertSkillAt(self, dest: str) -> None:
-        self.assertEqual(self.listing(dest), sorted(SKILL_FILES), dest)
+        self.assertEqual(self.listing(dest), sorted(INSTALLED_SKILL_FILES), dest)
+        self.assertEqual(_read_bytes(os.path.join(dest, "LICENSE")), _read_bytes(LICENSE_PATH), dest)
 
     def assertOk(self, proc: subprocess.CompletedProcess) -> str:
         out = _out(proc)
@@ -808,6 +956,14 @@ class _InstallerBehaviorBase:
         self.assertFalse(os.path.exists(self.home))
         for frag in ("skills", "plugin.json", "suggestedPrompts", "Dry run complete"):
             self.assertIn(frag, out)
+
+    def test_dry_run_existing_agy_plugin_logs_replace(self) -> None:
+        plugin_root = self.p(".gemini", "config", "plugins", "bottega")
+        sentinel = self.plant_sentinel(plugin_root)
+        out = self.assertOk(self.install("--target", "agy", "--dry-run"))
+        self.assertIn("would replace existing", out)
+        self.assertIn("Dry run complete", out)
+        self.assertTrue(os.path.isfile(sentinel))
 
     def test_install_all(self) -> None:
         out = self.assertOk(self.install("--target", "all"))
@@ -831,6 +987,24 @@ class _InstallerBehaviorBase:
                          _read_bytes(os.path.join(ROLES_DIR, "blind_critic.md")))
         self.assertIn("/bottega", out)
         self.assertIn("/btg", out)
+
+    def test_codex_only_completion_message(self) -> None:
+        out = self.assertOk(self.install("--target", "codex"))
+        self.assertSkillAt(self.p(".codex", "skills", "bottega"))
+        last_line = out.strip().splitlines()[-1]
+        self.assertNotIn("run /bottega", out)
+        self.assertNotIn("/bottega", last_line)
+        self.assertNotIn("/btg", last_line)
+        self.assertIn("Codex CLI", last_line)
+        self.assertIn("bottega", last_line)
+
+    def test_only_product_command_files_copied(self) -> None:
+        src = self.make_checkout(os.path.join(self.tmp, "extra-cmd-src"))
+        with open(os.path.join(src, "commands", "extra.md"), "w", encoding="utf-8") as fh:
+            fh.write("---\ndescription: extra\n---\nnot a product command\n")
+        self.assertOk(self.install("--target", "claude", "--source", src))
+        self.assertEqual(sorted(os.listdir(self.p(".claude", "commands"))), sorted(COMMAND_FILES))
+        self.assertFalse(os.path.exists(self.p(".claude", "commands", "extra.md")))
 
     def test_agy_skill_mode(self) -> None:
         self.assertOk(self.install("--target", "agy", "--agy-mode", "skill"))
@@ -895,13 +1069,22 @@ class _InstallerBehaviorBase:
         self.assertIn("SKILL.md not found", _out(proc))
         self.assertFalse(os.path.exists(self.home))
 
-    def make_checkout(self, root: str, with_templates: bool = True) -> str:
+    def make_checkout(self, root: str, with_templates: bool = True,
+                      omit_rel: Optional[str] = None,
+                      omit_command: Optional[str] = None,
+                      with_license: bool = True) -> str:
         """Copy a (possibly incomplete) Bottega checkout to `root`; returns `root`."""
         shutil.copytree(os.path.join(REPO_ROOT, "skill"), os.path.join(root, "skill"),
                         ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(COMMANDS_DIR, os.path.join(root, "commands"))
+        if with_license:
+            shutil.copy2(LICENSE_PATH, os.path.join(root, "LICENSE"))
         if not with_templates:
             os.remove(os.path.join(root, "skill", "bottega", "references", "master_templates.md"))
+        if omit_rel:
+            os.remove(os.path.join(root, "skill", "bottega", *omit_rel.split("/")))
+        if omit_command:
+            os.remove(os.path.join(root, "commands", omit_command))
         return root
 
     def plant_sentinel(self, dest: str) -> str:
@@ -924,6 +1107,20 @@ class _InstallerBehaviorBase:
         self.assertFalse(os.path.exists(self.p(".claude", "commands")))
         self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "SKILL.md")))
 
+    def test_missing_role_card_fails_without_deleting_destination(self) -> None:
+        src = self.make_checkout(os.path.join(self.tmp, "missing role src"),
+                                 omit_rel="references/roles/verifier.md")
+        sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".codex", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
+        proc = self.install("--target", "all", "--source", src)
+        out = _out(proc)
+        self.assertNotEqual(proc.returncode, 0, out)
+        self.assertIn("verifier.md", out)
+        for sentinel in sentinels:
+            self.assertTrue(os.path.isfile(sentinel), "missing role card deleted {}".format(sentinel))
+        self.assertFalse(os.path.exists(self.p(".claude", "commands")))
+
     def test_source_overlapping_destination_refuses_to_delete(self) -> None:
         dest = self.p(".codex", "skills", "bottega")
         for label, src in (("source is destination", dest),
@@ -942,6 +1139,36 @@ class _InstallerBehaviorBase:
                                                             "master_templates.md")), label)
                 self.assertTrue(os.path.isfile(os.path.join(src, "commands", "btg.md")), label)
 
+    def test_destination_parent_link_overlapping_source_refuses_to_delete(self) -> None:
+        src = self.make_checkout(os.path.join(self.tmp, "linked src"))
+        os.makedirs(self.p(".codex"), exist_ok=True)
+        link_parent = self.p(".codex", "skills")
+        _link_dir(link_parent, os.path.join(src, "skill"))
+        self.addCleanup(_unlink_dir_link, link_parent)
+
+        # Target `all` must also fail upfront BEFORE touching `.claude` or `.gemini`.
+        for target in ("codex", "all"):
+            with self.subTest(target=target):
+                proc = self.install("--target", target, "--source", src)
+                out = _out(proc)
+                self.assertNotEqual(proc.returncode, 0, out)
+                self.assertIn("overlapping source checkout", out)
+                self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "SKILL.md")))
+                self.assertEqual(_read_bytes(os.path.join(src, "skill", "bottega", "SKILL.md")),
+                                 _read_bytes(SKILL_MD))
+                self.assertFalse(os.path.exists(self.p(".claude")))
+                self.assertFalse(os.path.exists(self.p(".gemini")))
+
+    def test_upfront_validation_prevents_partial_install_on_command_dir_conflict(self) -> None:
+        os.makedirs(self.p(".claude", "commands", "bottega.md"), exist_ok=True)
+        proc = self.install("--target", "all")
+        out = _out(proc)
+        self.assertNotEqual(proc.returncode, 0, out)
+        self.assertIn("overwrite directory", out.lower())
+        self.assertFalse(os.path.exists(self.p(".claude", "skills", "bottega")))
+        self.assertFalse(os.path.exists(self.p(".codex")))
+        self.assertFalse(os.path.exists(self.p(".gemini")))
+
     def test_relative_home_resolves_against_cwd(self) -> None:
         self.assertOk(self.install("--target", "all", home="rel home"))
         self.home = os.path.join(self.tmp, "rel home")
@@ -949,14 +1176,81 @@ class _InstallerBehaviorBase:
         self.assertSkillAt(self.p(".codex", "skills", "bottega"))
         self.assertTrue(os.path.isfile(self.p(".gemini", "config", "plugins", "bottega", "plugin.json")))
 
+    def test_missing_btg_command_fails_upfront_without_touching_destinations(self) -> None:
+        src = self.make_checkout(os.path.join(self.tmp, "missing-btg-src"), omit_command="btg.md")
+        sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".codex", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
+        proc = self.install("--target", "all", "--source", src)
+        out = _out(proc)
+        self.assertNotEqual(proc.returncode, 0, out)
+        self.assertIn("btg.md", out)
+        for sentinel in sentinels:
+            self.assertTrue(os.path.isfile(sentinel), "missing btg.md mutated {}".format(sentinel))
+        self.assertFalse(os.path.exists(self.p(".claude", "commands")))
+
+    def test_missing_license_fails_upfront_without_touching_destinations(self) -> None:
+        src = self.make_checkout(os.path.join(self.tmp, "missing-license-src"), with_license=False)
+        sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".codex", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
+        proc = self.install("--target", "all", "--source", src)
+        out = _out(proc)
+        self.assertNotEqual(proc.returncode, 0, out)
+        self.assertIn("LICENSE", out)
+        for sentinel in sentinels:
+            self.assertTrue(os.path.isfile(sentinel), "missing LICENSE mutated {}".format(sentinel))
+        self.assertFalse(os.path.exists(self.p(".claude", "commands")))
+
+    def test_stray_file_in_skill_dir_is_not_copied(self) -> None:
+        src = self.make_checkout(os.path.join(self.tmp, "stray-skill-src"))
+        stray_role = os.path.join(src, "skill", "bottega", "references", "roles", "stray_temp.md")
+        stray_top = os.path.join(src, "skill", "bottega", "stray_scratch.txt")
+        with open(stray_role, "w", encoding="utf-8") as fh:
+            fh.write("# stray temporary role\n")
+        with open(stray_top, "w", encoding="utf-8") as fh:
+            fh.write("stray scratch\n")
+        self.assertOk(self.install("--target", "all", "--source", src))
+        for dest in (self.p(".claude", "skills", "bottega"),
+                     self.p(".codex", "skills", "bottega"),
+                     self.p(".gemini", "config", "plugins", "bottega", "skills", "bottega")):
+            self.assertSkillAt(dest)
+            self.assertFalse(os.path.exists(os.path.join(dest, "references", "roles", "stray_temp.md")), dest)
+            self.assertFalse(os.path.exists(os.path.join(dest, "stray_scratch.txt")), dest)
+
+    def test_unrelated_command_file_refused_upfront(self) -> None:
+        cmd_dir = self.p(".claude", "commands")
+        os.makedirs(cmd_dir, exist_ok=True)
+        foreign = os.path.join(cmd_dir, "btg.md")
+        foreign_body = "---\ndescription: My unrelated custom shortcut\n---\nRun something else.\n"
+        with open(foreign, "w", encoding="utf-8") as fh:
+            fh.write(foreign_body)
+        proc = self.install("--target", "all")
+        out = _out(proc)
+        self.assertNotEqual(proc.returncode, 0, out)
+        self.assertIn("Refusing to overwrite unrelated command file:", out)
+        self.assertEqual(_read(foreign), foreign_body)
+        self.assertFalse(os.path.exists(self.p(".claude", "commands", "bottega.md")))
+        self.assertFalse(os.path.exists(self.p(".claude", "skills", "bottega")))
+        self.assertFalse(os.path.exists(self.p(".codex")))
+        self.assertFalse(os.path.exists(self.p(".gemini")))
+
+        # Replacing an existing Bottega command file (case-insensitive mention) remains allowed.
+        with open(foreign, "w", encoding="utf-8") as fh:
+            fh.write("---\ndescription: Old BOTTEGA alias\n---\nOld alias.\n")
+        self.assertOk(self.install("--target", "claude"))
+        self.assertEqual(_read_bytes(foreign), _read_bytes(os.path.join(COMMANDS_DIR, "btg.md")))
+
     def test_home_with_spaces_and_non_ascii(self) -> None:
         home = os.path.join(self.tmp, "my home dir " + chr(0xE9) + "t" + chr(0xE9))
         os.makedirs(home)
         self.assertOk(self.install("--target", "all", home=home))
-        self.assertEqual(self.listing(os.path.join(home, ".claude", "skills", "bottega")), sorted(SKILL_FILES))
+        self.assertEqual(self.listing(os.path.join(home, ".claude", "skills", "bottega")),
+                         sorted(INSTALLED_SKILL_FILES))
         self.assertTrue(os.path.isfile(os.path.join(home, ".claude", "commands", "btg.md")))
         self.assertTrue(os.path.isfile(os.path.join(home, ".gemini", "config", "plugins", "bottega", "plugin.json")))
         self.assertTrue(os.path.isfile(os.path.join(home, ".codex", "skills", "bottega", "SKILL.md")))
+        self.assertTrue(os.path.isfile(os.path.join(home, ".codex", "skills", "bottega", "LICENSE")))
 
     def test_read_only_source_reinstall(self) -> None:
         src = self.make_checkout(os.path.join(self.tmp, "ro src"))
@@ -965,10 +1259,12 @@ class _InstallerBehaviorBase:
             proc = self.install("--target", "all", "--source", src)
             self.assertEqual(proc.returncode, 0, "install #{} failed:\n{}".format(attempt, _out(proc)))
         for path in (self.p(".claude", "skills", "bottega", "SKILL.md"),
+                     self.p(".claude", "skills", "bottega", "LICENSE"),
                      self.p(".claude", "skills", "bottega", "references", "master_templates.md"),
                      self.p(".claude", "skills", "bottega", "references", "roles", "blind_critic.md"),
                      self.p(".claude", "commands", "btg.md"),
-                     self.p(".codex", "skills", "bottega", "SKILL.md")):
+                     self.p(".codex", "skills", "bottega", "SKILL.md"),
+                     self.p(".codex", "skills", "bottega", "LICENSE")):
             self.assertTrue(os.access(path, os.W_OK), path)
 
     def make_read_only(self, root: str) -> None:
@@ -996,6 +1292,14 @@ class BashInstallerBehaviorTest(_InstallerBehaviorBase, TempDirCase):
         self.bash = _posix_bash()
         return self.bash is not None
 
+    def setUp(self) -> None:
+        super().setUp()
+        self.addCleanup(self._restore_writable)
+
+    def _restore_writable(self) -> None:
+        if getattr(self, "bash", None) and os.path.isdir(self.tmp):
+            self.sh("chmod -R u+w .", check=False)
+
     def build_cmd(self, args: List[str]) -> List[str]:
         return [self.bash, _posix_path(INSTALL_SH)] + [_posix_path(a) for a in args]
 
@@ -1004,11 +1308,6 @@ class BashInstallerBehaviorTest(_InstallerBehaviorBase, TempDirCase):
         if check:
             self.assertEqual(proc.returncode, 0, _out(proc))
         return proc
-
-    def tearDown(self) -> None:
-        if getattr(self, "bash", None) and os.path.isdir(self.tmp):
-            self.sh("chmod -R u+w .", check=False)
-        super().tearDown()
 
     def make_read_only(self, root: str) -> None:
         self.sh("chmod -R a-w '{}'".format(_posix_path(os.path.relpath(root, self.tmp))))
@@ -1028,6 +1327,18 @@ class BashInstallerBehaviorTest(_InstallerBehaviorBase, TempDirCase):
         self.assertTrue(os.access(self.p(".claude", "skills", "bottega", "SKILL.md"), os.W_OK))
         self.assertTrue(os.access(self.p(".claude", "commands", "bottega.md"), os.W_OK))
 
+    def test_cdpath_safe_auto_detect_and_explicit_source(self) -> None:
+        for label, extra_args in (("auto-detect", []), ("explicit-source", ["--source", "tools/.."])):
+            with self.subTest(case=label):
+                home = os.path.join(self.tmp, "cdpath-" + label)
+                proc = _run([self.bash, "tools/install.sh", "--home", _posix_path(home), "--target", "codex"]
+                            + extra_args,
+                            cwd=REPO_ROOT, extra_env={"CDPATH": "."})
+                out = self.assertOk(proc)
+                src_lines = [line for line in out.splitlines() if line.startswith("Source: ")]
+                self.assertEqual(len(src_lines), 1, out)
+                self.assertSkillAt(os.path.join(home, ".codex", "skills", "bottega"))
+
     def test_missing_flag_values_exit_2(self) -> None:
         for flag in ("--target", "--agy-mode", "--home", "--source"):
             with self.subTest(flag=flag):
@@ -1037,12 +1348,61 @@ class BashInstallerBehaviorTest(_InstallerBehaviorBase, TempDirCase):
                 self.assertIn("error: {} requires a value".format(flag), err)
         self.assertEqual(os.listdir(self.tmp), [])
 
+    def test_flag_like_values_exit_2(self) -> None:
+        for args in (["--home", "--dry-run"], ["--source", "--dry-run"],
+                     ["--target", "--dry-run"], ["--agy-mode", "--dry-run"],
+                     ["--home=--dry-run"]):
+            with self.subTest(args=args):
+                proc = _run([self.bash, _posix_path(INSTALL_SH)] + args, cwd=self.tmp)
+                err = proc.stderr.decode("utf-8", "replace")
+                self.assertEqual(proc.returncode, 2, err)
+                self.assertIn("requires a value", err)
+        self.assertEqual(os.listdir(self.tmp), [])
+
     def test_invalid_values_exit_2(self) -> None:
         for args in (["--target", "nope"], ["--agy-mode", "nope"], ["--bogus"]):
             with self.subTest(args=args):
                 proc = _run([self.bash, _posix_path(INSTALL_SH), "--dry-run"] + args, cwd=self.tmp)
                 self.assertEqual(proc.returncode, 2, _out(proc))
                 self.assertIn("error:", proc.stderr.decode("utf-8", "replace"))
+
+    def test_stage_copy_skill_cp_failure_preserves_healthy_install(self) -> None:
+        self.assertOk(self.install("--target", "all"))
+        codex_dest = self.p(".codex", "skills", "bottega")
+        agy_skill_dest = self.p(".gemini", "config", "plugins", "bottega", "skills", "bottega")
+        sentinel_codex = self.plant_sentinel(codex_dest)
+        sentinel_agy = self.plant_sentinel(agy_skill_dest)
+
+        fake_bin = os.path.join(self.tmp, "fakebin")
+        os.makedirs(fake_bin)
+        shim = os.path.join(fake_bin, "cp")
+        with open(shim, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("#!/bin/sh\necho 'simulated cp failure' >&2\nexit 1\n")
+        os.chmod(shim, 0o755)
+        self.sh("chmod +x fakebin/cp")
+
+        for target in ("codex", "agy"):
+            with self.subTest(target=target):
+                proc = _run(
+                    [self.bash, "-c",
+                     'fake="$(cd -P -- "$1" && pwd -P)"; shift; PATH="$fake:$PATH" exec bash "$@"',
+                     "_", _posix_path(fake_bin), _posix_path(INSTALL_SH),
+                     "--home", _posix_path(self.home), "--target", target],
+                    cwd=self.tmp,
+                )
+                out = _out(proc)
+                self.assertNotEqual(proc.returncode, 0, out)
+                self.assertIn("simulated cp failure", out)
+
+        # Previous healthy installs must remain completely intact and no stage dirs left behind.
+        self.assertTrue(os.path.isfile(sentinel_codex))
+        self.assertTrue(os.path.isfile(sentinel_agy))
+        self.assertEqual(_read_bytes(os.path.join(codex_dest, "SKILL.md")), _read_bytes(SKILL_MD))
+        self.assertEqual(_read_bytes(os.path.join(codex_dest, "LICENSE")), _read_bytes(LICENSE_PATH))
+        self.assertEqual(_read_bytes(os.path.join(agy_skill_dest, "SKILL.md")), _read_bytes(SKILL_MD))
+        self.assertEqual(_read_bytes(os.path.join(agy_skill_dest, "LICENSE")), _read_bytes(LICENSE_PATH))
+        self.assertEqual(os.listdir(self.p(".codex", "skills")), ["bottega"])
+        self.assertEqual(os.listdir(self.p(".gemini", "config", "plugins")), ["bottega"])
 
     def test_help(self) -> None:
         proc = _run([self.bash, _posix_path(INSTALL_SH), "--help"], cwd=self.tmp)

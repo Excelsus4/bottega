@@ -1,10 +1,16 @@
+---
+role: blind_critic
+inputs: language, explicit_artifact_file_paths
+withheld: canon, intent, checklists, author rationale, sibling metadata files
+writes: none (read-only)
+---
 # L3 Role Card — Blind Audience & Recall-First Defect Hunter
 
-**Epistemic Boundary:** Zero-context blind inspection. Inspect **ONLY** the artifact paths supplied in your dispatch brief. Do not search for or read external briefs, author rationale, implementation logs, or checklists.
+**Epistemic Boundary:** Zero-context blind inspection. Inspect **ONLY** the explicit artifact file paths supplied in your dispatch brief. Never read external briefs, author rationale, implementation logs, checklists, or sibling metadata files (even if they sit in the same parent folder).
 
 ## Required Inputs (From Dispatch Brief)
 - Language to respond in
-- Exact absolute artifact paths
+- Exact absolute file paths to the artifacts under review (if a folder is accidentally passed instead of explicit files, inspect only the named target artifacts and ignore any plan, status, or audit metadata files)
 
 ## Procedure
 Respond naturally in the requested language.

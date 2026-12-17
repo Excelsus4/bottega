@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="500" viewBox="0 0 1120 500" role="img" aria-labelledby="title summary">
-  <title id="title">Bottega Architecture · Composable Intent-Preserving Delegation Toolkit</title>
-  <desc id="summary">The patron commissions a full workshop, study, or atomic toolkit mode (--discover, --review, --distill). L2 dispatches standalone L3 role presets (references/roles/*.md) by pointer without reading their bodies into orchestrator context, and can forge new custom L3 roles on demand. A fresh session can start at Phase 3 from verified Intent.md + charter.md folders, and Phase 5 self-distills the next Intent.md without forking heavy threads.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="604" height="842" viewBox="0 0 604 842" role="img" aria-labelledby="title summary">
+  <title id="title">Bottega Architecture · Intent-Preserving Delegation</title>
+  <desc id="summary">The Master reads only role headers and sends role paths to L3. The full workshop can edit the repo. --study-only writes only to the output directory and leaves the repo read-only. Both start at Phase 1. --discover runs only Phases 1 and 2, ending with an unaudited charter. --from-intent &lt;dir&gt;... checks handoffs and writes a local charter before Phases 3 through 5. --review runs Phase 4 only and keeps the repo read-only unless repairs are requested (4D). --distill runs Phase 5 only. Intent.md is Verified only after a clean Phase 4, Degraded if the audit was limited, or an Unaudited Draft if it never ran.</desc>
   <defs>
     <linearGradient id="parchment" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FAF6EE"/>
@@ -12,139 +12,133 @@
     <marker id="teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M0 1 10 5 0 9Z" fill="#2F5D62"/>
     </marker>
-    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 1 10 5 0 9Z" fill="#8E2F21"/>
-    </marker>
-    <filter id="shadow" x="-8%" y="-10%" width="116%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#2B2118" flood-opacity=".1"/>
-    </filter>
     <style>
-      text { font-family: "Segoe UI", Arial, "Liberation Sans", sans-serif; font-size: 12px; fill: #4E4235 }
-      .serif { font-family: Georgia, "Times New Roman", serif; font-size: 15px; font-weight: bold; fill: #2B2118 }
-      .phase { font-size: 10.4px; font-weight: 700; letter-spacing: .5px }
+      text { font: 16px "Segoe UI", Arial, "Liberation Sans", sans-serif; fill: #403328 }
+      .serif { font-family: Georgia, "Times New Roman", serif; font-size: 20px; font-weight: bold; fill: #2B2118 }
+      .heading { font-size: 28px }
+      .phase { font-size: 13px; font-weight: 700; letter-spacing: 1px }
       .key { font-weight: 700 }
+      .command { font-family: Consolas, "Liberation Mono", monospace; font-size: 16px; font-weight: bold; fill: #1F484C }
       .teal { fill: #2F5D62 }
-      .ink { fill: #1F4246 }
       .red { fill: #8E2F21 }
-      .paper { fill: #FFFDF8 }
-      .note { font-size: 11.5px }
-      .command { font-family: Consolas, "Liberation Mono", monospace; font-size: 13px; font-weight: bold }
-      .card { stroke-width: 1.6; filter: url(#shadow) }
+      .card { stroke-width: 1.5 }
     </style>
   </defs>
 
-  <rect width="1120" height="500" rx="10" fill="url(#parchment)"/>
+  <rect width="604" height="842" rx="10" fill="url(#parchment)"/>
   <g fill="none">
-    <rect x="12" y="12" width="1096" height="476" rx="6" stroke="#C9B99B" stroke-width="1.5"/>
-    <rect x="17" y="17" width="1086" height="466" rx="4" stroke="#DED2BC" stroke-width=".8"/>
-    <path d="M24 36V24H36 M1096 36V24H1084 M24 464V476H36 M1096 464V476H1084" stroke="#B8A482" opacity=".8"/>
+    <rect x="9" y="9" width="586" height="824" rx="5" stroke="#BCA884" stroke-width="1.4"/>
+    <rect x="14" y="14" width="576" height="814" rx="3" stroke="#DACCB2"/>
+    <path d="M21 33V21H33 M583 33V21H571 M21 809V821H33 M583 809V821H571" stroke="#AE956C"/>
   </g>
 
-  <text x="36" y="49" class="serif" style="font-size:22px">Bottega Architecture · Intent-Preserving Delegation Toolkit</text>
-  <text x="36" y="70" style="font-size:13px;fill:#635647">L2 dispatches isolated L3 role presets by pointer (zero context contamination). Self-distilled Intent.md hands off to fresh 0% sessions.</text>
-  <text x="1084" y="48" text-anchor="end" class="red key">v0.2.0</text>
+  <text x="30" y="51" class="serif heading">Bottega Architecture</text>
+  <text x="574" y="49" text-anchor="end" class="key red">v0.2.0</text>
+  <text x="30" y="77"><tspan class="key">Patron</tspan> · Define intent, scale, constraints and canon. Omit procedures.</text>
+  <text x="30" y="98"><tspan class="key">Master (L2)</tspan> · Read role headers only; send role paths to L3.</text>
+  <path d="M30 114H294 M310 114H574" stroke="#BCA884"/>
+  <path d="M302 110L307 114 302 118 297 114Z" fill="#8E2F21"/>
 
-  <g transform="translate(36 88)">
-    <rect width="1048" height="42" rx="6" fill="#FFFDF8" stroke="#8C7B65" stroke-width="1.4" filter="url(#shadow)"/>
-    <text x="18" y="26" class="serif">Patron Commission <tspan class="red key" style="font-family:'Segoe UI',Arial,sans-serif;font-size:12px">(Entry)</tspan></text>
-    <path d="M225 10V32 M766 10V32" stroke="#DED2BC"/>
-    <text x="495.5" y="26" text-anchor="middle" style="font-size:12.4px">Intent · Scale · Canon / Quasi-Canon / Mutable drafts · Constraints</text>
-    <text x="907" y="26" text-anchor="middle" class="red key">0 how-to steps · 0 legacy WIP</text>
+  <text x="30" y="141" class="phase red">ENTRY MODES</text>
+  <text x="240" y="141" class="phase red">WORKSHOP PHASES</text>
+
+  <path d="M159 162H165Q171 162 171 168V246Q171 252 165 252H159" fill="none" stroke="#2F5D62" stroke-width="1.8"/>
+  <g fill="none" stroke="#2F5D62" stroke-width="2.2" marker-end="url(#teal)">
+    <path d="M171 203H235"/>
+    <path d="M181 439H235"/>
+    <path d="M181 575H235"/>
+    <path d="M181 711H235"/>
   </g>
-
-  <g fill="none" stroke-width="1.8">
-    <path d="M132 131V188" stroke="#6A5B4B" marker-end="url(#sepia)"/>
-    <path d="M560 131V188" stroke="#2F5D62" stroke-dasharray="5 3" marker-end="url(#teal)"/>
-  </g>
-  <text x="147" y="156" class="key">Full workshop, <tspan class="command">--study-only</tspan> or atomic</text>
-  <text x="147" y="173">Pick presets (<tspan class="command">--discover</tspan> · <tspan class="command">--review</tspan> · <tspan class="command">--distill</tspan>) or forge roles.</text>
-  <text x="575" y="156" class="key teal"><tspan class="command">--from-intent &lt;dir&gt;...</tspan> · Fresh 0% session</text>
-  <text x="575" y="173">Verify paired Intent.md + charter.md folders and reconcile cuts.</text>
-
-  <g transform="translate(36 192)">
-    <rect width="192" height="216" rx="7" class="card" stroke="#2F5D62" fill="#F2F7F7"/>
-    <rect width="6" height="216" rx="3" fill="#2F5D62"/>
-    <text x="17" y="23" class="phase teal">PHASE 1 · ISOLATED PAIR</text>
-    <text x="17" y="47" class="serif ink">Dual Discovery</text>
-    <path d="M17 60H178" stroke="#C5DADC"/>
-    <text x="17" y="82" class="key ink">Enthusiast Lens</text>
-    <text x="17" y="100">What earns devotion?</text>
-    <text x="17" y="126" class="key ink">Master Guild Lens</text>
-    <text x="17" y="144">Which passes come first?</text>
-    <rect x="16" y="161" width="162" height="41" rx="5" fill="#FFFDF8" stroke="#89A6A6"/>
-    <text x="97" y="178" class="key teal" text-anchor="middle">Fresh contexts,</text>
-    <text x="97" y="193" class="note" text-anchor="middle">zero cross-talk</text>
+  <g fill="none" stroke="#6A5B4B" stroke-width="2" marker-end="url(#sepia)">
+    <path d="M407 254V269"/>
+    <path d="M407 372V387"/>
+    <path d="M407 490V505"/>
+    <path d="M407 644V659"/>
   </g>
 
-  <g transform="translate(250 192)">
-    <rect width="192" height="216" rx="7" class="card" stroke="#8E2F21" fill="#FDF5F3"/>
-    <rect width="6" height="216" rx="3" fill="#8E2F21"/>
-    <text x="17" y="23" class="phase red">PHASE 2 · MASTER</text>
-    <text x="17" y="47" class="serif red">Master's Cut</text>
-    <path d="M17 60H178" stroke="#E8C6BF"/>
-    <text x="17" y="82" class="key red">Adopt vs. Cut</text>
-    <text x="17" y="100">Give a reason for each cut.</text>
-    <text x="17" y="126" class="key red">Pre-committed intent</text>
-    <text x="17" y="144">Lock the pass order.</text>
-    <rect x="16" y="161" width="162" height="41" rx="5" fill="#FFFDF8" stroke="#D9A89F"/>
-    <text x="97" y="178" class="key red note" text-anchor="middle">charter.md &amp; Living Deltas</text>
-    <text x="97" y="193" class="note" text-anchor="middle">Flag canon conflicts.</text>
+  <g transform="translate(30 154)">
+    <text y="14" class="key teal">Full workshop</text>
+    <text y="39" class="command">--study-only</text>
+    <text y="59">Output dir only.</text>
+    <text y="79">Repo read-only.</text>
+    <text y="104" class="command">--discover</text>
+  </g>
+  <g transform="translate(240 154)">
+    <rect width="334" height="98" rx="6" class="card" stroke="#2F5D62" fill="#F2F7F7"/>
+    <path d="M83 12V34" stroke="#9BB7B9"/>
+    <text x="14" y="28" class="phase teal">PHASE 1</text>
+    <text x="96" y="30" class="serif teal">Dual Discovery</text>
+    <text x="14" y="58"><tspan class="key">Enthusiast</tspan> · What earns devotion?</text>
+    <text x="14" y="81"><tspan class="key">Master Guild</tspan> · Which pass comes first?</text>
   </g>
 
-  <g transform="translate(464 192)">
-    <rect width="192" height="216" rx="7" class="card" stroke="#2F5D62" fill="#F2F7F7"/>
-    <rect width="6" height="216" rx="3" fill="#2F5D62"/>
-    <text x="17" y="23" class="phase teal">PHASE 3 · GROUNDED WORK</text>
-    <text x="17" y="47" class="serif ink">Study or Build</text>
-    <path d="M17 60H178" stroke="#C5DADC"/>
-    <text x="17" y="82" class="key ink">Isolated scouts or</text>
-    <text x="17" y="100" class="key ink">staged passes</text>
-    <text x="17" y="126" class="key ink">Stripped checks</text>
-    <text x="17" y="144">Test at target scale.</text>
-    <rect x="16" y="161" width="162" height="41" rx="5" fill="#FDF5F3" stroke="#D9A89F"/>
-    <text x="97" y="178" class="key red" text-anchor="middle">Ruthless Backtrack</text>
-    <text x="97" y="193" class="note" text-anchor="middle">Discard the flawed pass.</text>
+  <g transform="translate(30 272)">
+    <text y="28" class="command red">--discover</text>
+    <text y="52" class="key red">Stops after Phase 2.</text>
+    <text y="76">Unaudited Draft</text>
+  </g>
+  <g transform="translate(240 272)">
+    <rect width="334" height="98" rx="6" class="card" stroke="#8E2F21" fill="#FDF5F3"/>
+    <path d="M83 12V34" stroke="#D9A89F"/>
+    <text x="14" y="28" class="phase red">PHASE 2</text>
+    <text x="96" y="30" class="serif red">Master’s Cut</text>
+    <text x="14" y="58">Record intent and cuts in <tspan class="key">charter.md</tspan>.</text>
+    <text x="14" y="81">Explain each cut and set the pass order.</text>
   </g>
 
-  <g transform="translate(678 192)">
-    <rect width="192" height="216" rx="7" class="card" stroke="#8C7B65" fill="#FFFDF8"/>
-    <rect width="6" height="216" rx="3" fill="#6A5B4B"/>
-    <text x="17" y="23" class="phase">PHASE 4 · EPISTEMIC AUDIT</text>
-    <text x="17" y="47" class="serif">Multi-Lens Audit</text>
-    <path d="M17 60H178" stroke="#E3D8C5"/>
-    <text x="17" y="82" class="key">Recall Critics (roles/*.md)</text>
-    <text x="17" y="113" class="key">L3 Ground-Truth Filter</text>
-    <text x="17" y="144" class="key">Targeted Protect List</text>
-    <rect x="16" y="161" width="162" height="41" rx="5" fill="#FDF5F3" stroke="#D9A89F"/>
-    <text x="97" y="178" class="key red note" text-anchor="middle">No verdicts · Max 2 rounds</text>
-    <text x="97" y="193" class="note" text-anchor="middle">L2 never reads raw L3 noise</text>
+  <g transform="translate(30 390)">
+    <text y="24" class="command">--from-intent &lt;dir&gt;...</text>
+    <text y="55">Verify status.</text>
+    <text y="79">Write a local charter.</text>
+  </g>
+  <g transform="translate(240 390)">
+    <rect width="334" height="98" rx="6" class="card" stroke="#2F5D62" fill="#F2F7F7"/>
+    <path d="M83 12V34" stroke="#9BB7B9"/>
+    <text x="14" y="28" class="phase teal">PHASE 3</text>
+    <text x="96" y="30" class="serif teal">Study or Build</text>
+    <text x="14" y="58">Send isolated scouts or build in passes.</text>
+    <text x="14" y="81">Test the work at its intended scale.</text>
   </g>
 
-  <g transform="translate(892 192)">
-    <rect width="192" height="216" rx="7" class="card" stroke="#8E2F21" fill="#FDF5F3"/>
-    <rect width="6" height="216" rx="3" fill="#8E2F21"/>
-    <text x="17" y="23" class="phase red">PHASE 5 · HANDOFF</text>
-    <text x="17" y="47" class="serif red">Self-Distilled Intent</text>
-    <path d="M17 60H178" stroke="#E8C6BF"/>
-    <text x="17" y="82" class="key red">Final-turn Intent.md</text>
-    <text x="17" y="100">(~70–100 lines) + charter</text>
-    <text x="17" y="126" class="key red">Non-verbal taste &amp;</text>
-    <text x="17" y="144" class="key red">counterexamples</text>
-    <rect x="16" y="161" width="162" height="41" rx="5" fill="#2F5D62"/>
-    <text x="97" y="178" class="key paper" text-anchor="middle">Fresh 0% Next Session</text>
-    <text x="97" y="193" class="note paper" text-anchor="middle">Never fork heavy threads</text>
+  <g transform="translate(30 508)">
+    <text y="42" class="command">--review</text>
+    <text y="73" class="key">Phase 4 only.</text>
+    <text y="97">Read-only unless repairs</text>
+    <text y="118">are requested (4D).</text>
+  </g>
+  <g transform="translate(240 508)">
+    <rect width="334" height="134" rx="6" class="card" stroke="#6A5B4B" fill="#FFFDF8"/>
+    <path d="M83 12V34" stroke="#C9B99B"/>
+    <text x="14" y="28" class="phase">PHASE 4</text>
+    <text x="96" y="30" class="serif">Multi-Lens Audit</text>
+    <g>
+      <text x="14" y="55" class="key red">4A</text>
+      <text x="14" y="76" class="key red">4B</text>
+      <text x="14" y="97" class="key red">4C</text>
+      <text x="14" y="118" class="key red">4D</text>
+    </g>
+    <text x="47" y="55">Extract defects without verdicts.</text>
+    <text x="47" y="76">Verifier checks each claim.</text>
+    <text x="47" y="97">Arbitrate verified defects.</text>
+    <text x="47" y="118">Protect before editing, then recheck.</text>
   </g>
 
-  <g fill="none" stroke="#6A5B4B" stroke-width="1.8" marker-end="url(#sepia)">
-    <path d="M230 300H246"/>
-    <path d="M444 300H460"/>
-    <path d="M658 300H674"/>
-    <path d="M872 300H888"/>
+  <g transform="translate(30 662)">
+    <text y="10" class="command">--distill</text>
+    <text y="34" class="key">Phase 5 only.</text>
+    <text y="55">Verified only after</text>
+    <text y="76">a clean Phase 4. Otherwise,</text>
+    <text y="97">Degraded or Draft.</text>
   </g>
-  <g fill="none" stroke="#8E2F21" stroke-width="1.8" stroke-dasharray="5 3">
-    <path d="M774 409V428Q774 434 768 434H352Q346 434 346 428V412" marker-end="url(#red)"/>
-    <path d="M560 409V434"/>
+  <g transform="translate(240 662)">
+    <rect width="334" height="98" rx="6" class="card" stroke="#8E2F21" fill="#FDF5F3"/>
+    <path d="M83 12V34" stroke="#D9A89F"/>
+    <text x="14" y="28" class="phase red">PHASE 5</text>
+    <text x="96" y="30" class="serif red">Self-Distillation</text>
+    <text x="14" y="58">Distill the session into <tspan class="key">Intent.md</tspan>.</text>
+    <text x="14" y="81">Start fresh without forking the thread.</text>
   </g>
-  <circle cx="560" cy="434" r="3" fill="#8E2F21"/>
-  <text x="36" y="463" style="font-size:13px"><tspan class="red key">Root flaw in Phase 3 or 4?</tspan> Discard the flawed pass. Retry from the first failed gate or start a fresh session with verified Intent.md.</text>
+
+  <text x="30" y="788"><tspan class="key red">Root flaw in Phase 3 or 4?</tspan> Discard the pass and backtrack.</text>
+  <text x="30" y="810">Escalate unresolved defects after two rounds per gate.</text>
 </svg>

@@ -41,6 +41,19 @@ $SuggestedPrompts = @(
     'Start a Bottega workshop from my Intent.md with blind intent audit and a Protect List',
     'Audit this draft with Bottega using blind audience and domain connoisseur lenses'
 )
+$RequiredSkillFiles = @(
+    'SKILL.md',
+    'references\master_templates.md',
+    'references\roles\enthusiast.md',
+    'references\roles\guild.md',
+    'references\roles\scout.md',
+    'references\roles\blind_critic.md',
+    'references\roles\connoisseur.md',
+    'references\roles\verifier.md',
+    'references\roles\protect_guard.md',
+    'references\roles\role_forger.md'
+)
+$CommandFileNames = @('bottega.md', 'btg.md')
 
 if (-not $HomeDir) {
     $HomeDir = $env:USERPROFILE
@@ -51,13 +64,118 @@ $HomeDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPa
 
 function Write-Step([string]$Message) { Write-Host $Message }
 
+function Get-MissingSourceFile([string]$Dir) {
+    if (-not $Dir) { return 'SKILL.md' }
+    foreach ($rel in $RequiredSkillFiles) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\$rel") -PathType Leaf)) {
+            return $rel
+        }
+    }
+    foreach ($cmdName in $CommandFileNames) {
+        if (-not (Test-Path -LiteralPath (Join-Path $Dir "commands\$cmdName") -PathType Leaf)) {
+            return "commands\$cmdName"
+        }
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $Dir 'LICENSE') -PathType Leaf)) {
+        return 'LICENSE'
+    }
+    return $null
+}
+
 function Test-SkillRoot([string]$Dir) {
-    if (-not $Dir) { return $false }
-    return (
-        (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\SKILL.md") -PathType Leaf) -and
-        (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\references\master_templates.md") -PathType Leaf) -and
-        (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\references\roles\blind_critic.md") -PathType Leaf)
-    )
+    return ($null -eq (Get-MissingSourceFile $Dir))
+}
+
+function Resolve-CanonicalPath([string]$Path) {
+    # Resolve symlinks and junctions on both the path and any existing parent ancestors.
+    $current = [IO.Path]::GetFullPath($Path)
+    $maxHops = 40
+    for ($hop = 0; $hop -lt $maxHops; $hop++) {
+        $root = [IO.Path]::GetPathRoot($current)
+        $rest = $current.Substring($root.Length)
+        $parts = @($rest -split '[\\/]+' | Where-Object { $_ -ne '' })
+        if ($root -match '^[A-Za-z]:\\?$') { $prefix = $root.Substring(0, 2) + '\' }
+        elseif ($root -eq '\') { $prefix = '\' }
+        else { $prefix = $root }
+
+        $expanded = $false
+        for ($i = 0; $i -lt $parts.Count; $i++) {
+            $next = if ($prefix.EndsWith('\') -or $prefix.EndsWith('/')) { $prefix + $parts[$i] } else { $prefix + '\' + $parts[$i] }
+            $item = Get-Item -LiteralPath $next -Force -ErrorAction SilentlyContinue
+            if (-not $item) {
+                $prefix = $next
+                for ($j = $i + 1; $j -lt $parts.Count; $j++) {
+                    $prefix = $prefix + '\' + $parts[$j]
+                }
+                break
+            }
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                $rawTarget = $null
+                if ($item.PSObject.Properties['Target'] -and $item.Target) {
+                    $rawTarget = @($item.Target)[0]
+                }
+                if ($rawTarget) {
+                    if ($rawTarget.StartsWith('\\?\UNC\', [StringComparison]::OrdinalIgnoreCase)) {
+                        $rawTarget = '\\' + $rawTarget.Substring(8)
+                    }
+                    elseif ($rawTarget.StartsWith('\\?\') -or $rawTarget.StartsWith('\??\')) {
+                        $rawTarget = $rawTarget.Substring(4)
+                    }
+                    if (-not [IO.Path]::IsPathRooted($rawTarget)) {
+                        $rawTarget = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $next) $rawTarget))
+                    }
+                    else {
+                        $rawTarget = [IO.Path]::GetFullPath($rawTarget)
+                    }
+                    $tail = if ($i + 1 -lt $parts.Count) { ($parts[($i + 1)..($parts.Count - 1)] -join '\') } else { '' }
+                    $current = if ($tail) { [IO.Path]::GetFullPath((Join-Path $rawTarget $tail)) } else { $rawTarget }
+                    $expanded = $true
+                    break
+                }
+            }
+            $prefix = $next
+        }
+        if (-not $expanded) {
+            return $prefix.TrimEnd('\', '/')
+        }
+    }
+    throw "Refusing to resolve cyclic symlink or junction path: $Path"
+}
+
+function Test-PathsOverlap([string]$PathA, [string]$PathB) {
+    $a = $PathA.TrimEnd('\', '/')
+    $b = $PathB.TrimEnd('\', '/')
+    if ($a.Equals($b, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    $sep = [IO.Path]::DirectorySeparatorChar
+    if ($a.StartsWith($b + $sep, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    if ($b.StartsWith($a + $sep, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    return $false
+}
+
+function Assert-ParentNotFile([string]$Path) {
+    $cur = Split-Path -Parent ([IO.Path]::GetFullPath($Path))
+    while ($cur) {
+        $item = Get-Item -LiteralPath $cur -Force -ErrorAction SilentlyContinue
+        if ($item) {
+            if (-not $item.PSIsContainer) {
+                throw "Refusing to overwrite non-directory ancestor: $cur"
+            }
+            break
+        }
+        $next = Split-Path -Parent $cur
+        if (-not $next -or $next -eq $cur) { break }
+        $cur = $next
+    }
+}
+
+function Assert-SafeSkillDest([string]$Path) {
+    if ($SkillName -ne 'bottega') { throw "Refusing to modify: unexpected SkillName '$SkillName'." }
+    if ((Split-Path -Leaf $Path) -ne $SkillName) { throw "Refusing to modify unexpected path: $Path" }
+    $destReal = Resolve-CanonicalPath $Path
+    if ((Test-PathsOverlap $destReal $script:SourceReal) -or (Test-PathsOverlap $destReal $script:SourceSkillReal)) {
+        throw "Refusing to modify destination overlapping source checkout: $Path"
+    }
+    Assert-ParentNotFile $Path
 }
 
 function Clear-ReadOnly([IO.FileSystemInfo]$Item) {
@@ -68,7 +186,8 @@ function Clear-ReadOnly([IO.FileSystemInfo]$Item) {
 
 function Remove-Tree([string]$Path) {
     # Manual walk: junctions/symlinks anywhere in the tree are unlinked, never followed.
-    $item = Get-Item -LiteralPath $Path -Force
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if (-not $item) { return }
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
         if ($item.PSIsContainer) { [IO.Directory]::Delete($Path) } else { Clear-ReadOnly $item; [IO.File]::Delete($Path) }
         return
@@ -83,43 +202,116 @@ function Remove-Tree([string]$Path) {
     [IO.Directory]::Delete($Path)
 }
 
-function Remove-Dest([string]$Path) {
-    # Safety: only ever remove a directory named after this product, and never overlap $Source.
-    if ($SkillName -ne 'bottega') { throw "Refusing to remove: unexpected SkillName '$SkillName'." }
-    if ((Split-Path -Leaf $Path) -ne $SkillName) { throw "Refusing to remove unexpected path: $Path" }
-    $normDest = [IO.Path]::GetFullPath($Path).TrimEnd('\', '/')
-    $normSrc = [IO.Path]::GetFullPath($Source).TrimEnd('\', '/')
-    if ($normDest.Equals($normSrc, [StringComparison]::OrdinalIgnoreCase) -or
-        $normSrc.StartsWith($normDest + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Refusing to remove destination overlapping source checkout: $Path"
-    }
-    if (-not (Test-Path -LiteralPath $Path)) { return }
-    Remove-Tree $Path
-}
-
 function Set-TreeWritable([string]$Path) {
     # Copies from a read-only checkout keep the ReadOnly attribute; strip it so reinstalls work.
     Clear-ReadOnly (Get-Item -LiteralPath $Path -Force)
     Get-ChildItem -LiteralPath $Path -Recurse -Force | ForEach-Object { Clear-ReadOnly $_ }
 }
 
+function Copy-SkillPayload([string]$SrcDir, [string]$DestDir) {
+    New-Item -ItemType Directory -Path $DestDir -Force | Out-Null
+    foreach ($rel in $RequiredSkillFiles) {
+        $srcFile = Join-Path $SrcDir $rel
+        if (-not (Test-Path -LiteralPath $srcFile -PathType Leaf)) {
+            throw "Missing required skill file: $srcFile"
+        }
+        $dstFile = Join-Path $DestDir $rel
+        $dstParent = Split-Path -Parent $dstFile
+        New-Item -ItemType Directory -Path $dstParent -Force | Out-Null
+        Copy-Item -LiteralPath $srcFile -Destination $dstFile -Force
+        Clear-ReadOnly (Get-Item -LiteralPath $dstFile -Force)
+    }
+    $licenseSrc = Join-Path $Source 'LICENSE'
+    if (-not (Test-Path -LiteralPath $licenseSrc -PathType Leaf)) {
+        throw "Missing required LICENSE file: $licenseSrc"
+    }
+    $licenseDst = Join-Path $DestDir 'LICENSE'
+    Copy-Item -LiteralPath $licenseSrc -Destination $licenseDst -Force
+    Clear-ReadOnly (Get-Item -LiteralPath $licenseDst -Force)
+    Set-TreeWritable $DestDir
+}
+
+function Swap-StagedDir([string]$StageDir, [string]$Dest) {
+    $backup = $StageDir + '.old'
+    $movedOld = $false
+    $oldWasDir = $false
+    $existing = Get-Item -LiteralPath $Dest -Force -ErrorAction SilentlyContinue
+    try {
+        if ($existing) {
+            $oldWasDir = $existing.PSIsContainer
+            if ($oldWasDir) { [IO.Directory]::Move($Dest, $backup) }
+            else { [IO.File]::Move($Dest, $backup) }
+            $movedOld = $true
+        }
+        [IO.Directory]::Move($StageDir, $Dest)
+    }
+    catch {
+        if ($movedOld -and -not (Get-Item -LiteralPath $Dest -Force -ErrorAction SilentlyContinue)) {
+            try {
+                if ($oldWasDir) { [IO.Directory]::Move($backup, $Dest) }
+                else { [IO.File]::Move($backup, $Dest) }
+            }
+            catch { }
+        }
+        if (Get-Item -LiteralPath $StageDir -Force -ErrorAction SilentlyContinue) { Remove-Tree $StageDir }
+        throw
+    }
+    if ($movedOld -and (Get-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue)) {
+        Remove-Tree $backup
+    }
+}
+
 function Install-SkillDir([string]$Label, [string]$Dest) {
     $srcDir = Join-Path $Source "skill\$SkillName"
     Write-Step "[$Label] skill -> $Dest"
     if ($DryRun) {
-        if (Test-Path -LiteralPath $Dest) { Write-Step "[dry-run] would replace existing $Dest" }
-        Write-Step "[dry-run] would copy $srcDir\* -> $Dest"
+        if (Get-Item -LiteralPath $Dest -Force -ErrorAction SilentlyContinue) {
+            Write-Step "[dry-run] would replace existing $Dest"
+        }
+        Write-Step "[dry-run] would copy manifest skill files + LICENSE from $Source -> $Dest"
         return
     }
-    Remove-Dest $Dest
-    New-Item -ItemType Directory -Path $Dest -Force | Out-Null
-    foreach ($child in @(Get-ChildItem -LiteralPath $srcDir -Force)) {
-        if ($child.Name -eq '__pycache__') { continue }
-        Copy-Item -LiteralPath $child.FullName -Destination $Dest -Recurse -Force
+    Assert-SafeSkillDest $Dest
+    $parent = Split-Path -Parent $Dest
+    New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    $stage = Join-Path $parent (".$SkillName.stage." + [guid]::NewGuid().ToString('N'))
+    try {
+        Copy-SkillPayload $srcDir $stage
+        Swap-StagedDir $stage $Dest
     }
-    Get-ChildItem -LiteralPath $Dest -Recurse -Directory -Filter '__pycache__' -Force -ErrorAction SilentlyContinue |
-        ForEach-Object { Remove-Tree $_.FullName }
-    Set-TreeWritable $Dest
+    catch {
+        if (Get-Item -LiteralPath $stage -Force -ErrorAction SilentlyContinue) { Remove-Tree $stage }
+        throw
+    }
+}
+
+function Install-CommandFile([IO.FileInfo]$SourceFile, [string]$CmdDest) {
+    $cmdDir = Split-Path -Parent $CmdDest
+    New-Item -ItemType Directory -Path $cmdDir -Force | Out-Null
+    $stage = Join-Path $cmdDir ('.' + $SourceFile.Name + '.stage.' + [guid]::NewGuid().ToString('N'))
+    $backup = $stage + '.old'
+    $movedOld = $false
+    try {
+        Copy-Item -LiteralPath $SourceFile.FullName -Destination $stage -Force
+        Clear-ReadOnly (Get-Item -LiteralPath $stage -Force)
+        $existing = Get-Item -LiteralPath $CmdDest -Force -ErrorAction SilentlyContinue
+        if ($existing) {
+            if ($existing.PSIsContainer) { throw "Refusing to overwrite directory: $CmdDest" }
+            [IO.File]::Move($CmdDest, $backup)
+            $movedOld = $true
+        }
+        [IO.File]::Move($stage, $CmdDest)
+    }
+    catch {
+        if ($movedOld -and -not (Get-Item -LiteralPath $CmdDest -Force -ErrorAction SilentlyContinue)) {
+            try { [IO.File]::Move($backup, $CmdDest) } catch { }
+        }
+        if (Get-Item -LiteralPath $stage -Force -ErrorAction SilentlyContinue) { Remove-Tree $stage }
+        throw
+    }
+    if ($movedOld -and (Get-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue)) {
+        Remove-Tree $backup
+    }
 }
 
 function Get-PluginJson {
@@ -133,6 +325,70 @@ function Get-PluginJson {
     return (ConvertTo-Json -InputObject $manifest -Depth 4)
 }
 
+function Get-ProductCommandFiles {
+    $cmdSrcDir = Join-Path $Source 'commands'
+    $files = @()
+    foreach ($name in $CommandFileNames) {
+        $cand = Join-Path $cmdSrcDir $name
+        if (-not (Test-Path -LiteralPath $cand -PathType Leaf)) {
+            throw "Missing required command file: $cand"
+        }
+        $files += (Get-Item -LiteralPath $cand -Force)
+    }
+    return ,$files
+}
+
+function Test-AllTargets([string[]]$SelectedTargets) {
+    foreach ($t in $SelectedTargets) {
+        switch ($t) {
+            'claude' {
+                Assert-SafeSkillDest (Join-Path $HomeDir ".claude\skills\$SkillName")
+                $cmdDir = Join-Path $HomeDir '.claude\commands'
+                $cmdFiles = Get-ProductCommandFiles
+                Assert-ParentNotFile $cmdDir
+                $cmdDirItem = Get-Item -LiteralPath $cmdDir -Force -ErrorAction SilentlyContinue
+                if ($cmdDirItem -and -not $cmdDirItem.PSIsContainer) {
+                    throw "Refusing to overwrite non-directory path: $cmdDir"
+                }
+                foreach ($f in $cmdFiles) {
+                    $cmdDest = Join-Path $cmdDir $f.Name
+                    $old = Get-Item -LiteralPath $cmdDest -Force -ErrorAction SilentlyContinue
+                    if ($old -and $old.PSIsContainer) {
+                        throw "Refusing to overwrite directory: $cmdDest"
+                    }
+                    $destReal = Resolve-CanonicalPath $cmdDest
+                    $srcReal = Resolve-CanonicalPath $f.FullName
+                    if ($destReal.Equals($srcReal, [StringComparison]::OrdinalIgnoreCase)) {
+                        throw "Refusing to overwrite source command file in place: $cmdDest"
+                    }
+                    if ((Test-PathsOverlap $destReal $script:SourceReal) -or (Test-PathsOverlap $destReal $script:SourceSkillReal)) {
+                        throw "Refusing to modify destination overlapping source checkout: $cmdDest"
+                    }
+                    if (Test-Path -LiteralPath $cmdDest -PathType Leaf) {
+                        $existingText = [IO.File]::ReadAllText($cmdDest)
+                        if ($existingText -notmatch '(?i)bottega') {
+                            throw "Refusing to overwrite unrelated command file: $cmdDest"
+                        }
+                    }
+                }
+            }
+            'codex' {
+                Assert-SafeSkillDest (Join-Path $HomeDir ".codex\skills\$SkillName")
+            }
+            'agy' {
+                if ($AgyMode -eq 'skill') {
+                    Assert-SafeSkillDest (Join-Path $HomeDir ".gemini\config\skills\$SkillName")
+                }
+                else {
+                    $pluginRoot = Join-Path $HomeDir ".gemini\config\plugins\$SkillName"
+                    Assert-SafeSkillDest $pluginRoot
+                    Assert-SafeSkillDest (Join-Path $pluginRoot "skills\$SkillName")
+                }
+            }
+        }
+    }
+}
+
 # --- locate source (local checkout only) -----------------------------------
 if (-not $Source) {
     $scriptDir = $null
@@ -144,18 +400,21 @@ if (-not $Source) {
         }
     }
     if (-not $Source) {
-        Write-Error ("Local $DisplayName checkout not found (expected skill\$SkillName\SKILL.md next to or above this script). " +
+        Write-Error ("Local $DisplayName checkout not found (expected skill\$SkillName\SKILL.md, references\master_templates.md, all role cards, commands\bottega.md, commands\btg.md, and LICENSE next to or above this script). " +
             'Clone https://github.com/Excelsus4/bottega and run tools\install.ps1 from the checkout, or pass -Source <repo root>.') -ErrorAction Continue
         exit 1
     }
 }
-elseif (-not (Test-SkillRoot $Source)) {
-    Write-Error "skill\$SkillName\SKILL.md not found under '$Source'. Pass -Source <repo root> of a $DisplayName checkout." -ErrorAction Continue
-    exit 1
-}
 else {
+    $missingFile = Get-MissingSourceFile $Source
+    if ($null -ne $missingFile) {
+        Write-Error "skill\$SkillName\SKILL.md not found or incomplete under '$Source' (missing $missingFile). Pass -Source <repo root> of a $DisplayName checkout." -ErrorAction Continue
+        exit 1
+    }
     $Source = (Resolve-Path -LiteralPath $Source).Path
 }
+$script:SourceReal = Resolve-CanonicalPath $Source
+$script:SourceSkillReal = Resolve-CanonicalPath (Join-Path $Source "skill\$SkillName")
 Write-Step "Source: $Source"
 
 # --- resolve targets -------------------------------------------------------
@@ -174,37 +433,20 @@ switch ($Target) {
     default { $targets = @($Target) }
 }
 
+# Validate all targets upfront before mutating any destination.
+Test-AllTargets $targets
+
 foreach ($t in $targets) {
     switch ($t) {
         'claude' {
             Install-SkillDir 'claude' (Join-Path $HomeDir ".claude\skills\$SkillName")
             $cmdDir = Join-Path $HomeDir '.claude\commands'
-            $cmdSrcDir = Join-Path $Source 'commands'
-            $cmdFiles = @()
-            if (Test-Path -LiteralPath $cmdSrcDir -PathType Container) {
-                $cmdFiles = @(Get-ChildItem -LiteralPath $cmdSrcDir -Filter '*.md' -File | Sort-Object Name)
-            }
-            if ($cmdFiles.Count -eq 0) {
-                Write-Step "[claude] warning: no $cmdSrcDir\*.md found; skipping slash commands"
-            }
-            else {
-                if (-not $DryRun) { New-Item -ItemType Directory -Path $cmdDir -Force | Out-Null }
-                foreach ($f in $cmdFiles) {
-                    $cmdDest = Join-Path $cmdDir $f.Name
-                    Write-Step "[claude] command -> $cmdDest"
-                    if ($DryRun) { Write-Step "[dry-run] would copy $($f.FullName) -> $cmdDest"; continue }
-                    if ([IO.Path]::GetFullPath($cmdDest).Equals([IO.Path]::GetFullPath($f.FullName), [StringComparison]::OrdinalIgnoreCase)) {
-                        throw "Refusing to overwrite source command file in place: $cmdDest"
-                    }
-                    if (Test-Path -LiteralPath $cmdDest) {
-                        $old = Get-Item -LiteralPath $cmdDest -Force
-                        if ($old.PSIsContainer) { throw "Refusing to overwrite directory: $cmdDest" }
-                        Clear-ReadOnly $old
-                        [IO.File]::Delete($cmdDest)
-                    }
-                    Copy-Item -LiteralPath $f.FullName -Destination $cmdDest -Force
-                    Clear-ReadOnly (Get-Item -LiteralPath $cmdDest -Force)
-                }
+            $cmdFiles = Get-ProductCommandFiles
+            foreach ($f in $cmdFiles) {
+                $cmdDest = Join-Path $cmdDir $f.Name
+                Write-Step "[claude] command -> $cmdDest"
+                if ($DryRun) { Write-Step "[dry-run] would copy $($f.FullName) -> $cmdDest"; continue }
+                Install-CommandFile $f $cmdDest
             }
         }
         'codex' {
@@ -214,28 +456,47 @@ foreach ($t in $targets) {
             $pluginRoot = Join-Path $HomeDir ".gemini\config\plugins\$SkillName"
             $skillModeDir = Join-Path $HomeDir ".gemini\config\skills\$SkillName"
             if ($AgyMode -eq 'skill') {
-                if (Test-Path -LiteralPath $pluginRoot) {
+                if (Get-Item -LiteralPath $pluginRoot -Force -ErrorAction SilentlyContinue) {
                     Write-Step "[agy] warning: plugin-mode install also exists at $pluginRoot (remove it to avoid a duplicate skill)"
                 }
                 Install-SkillDir 'agy' $skillModeDir
             }
             else {
-                if (Test-Path -LiteralPath $skillModeDir) {
+                if (Get-Item -LiteralPath $skillModeDir -Force -ErrorAction SilentlyContinue) {
                     Write-Step "[agy] warning: skill-mode install also exists at $skillModeDir (remove it to avoid a duplicate skill)"
                 }
-                Write-Step "[agy] plugin -> $pluginRoot"
-                if (-not $DryRun) { Remove-Dest $pluginRoot }
-                Install-SkillDir 'agy' (Join-Path $pluginRoot "skills\$SkillName")
+                $srcDir = Join-Path $Source "skill\$SkillName"
+                $pluginSkillDest = Join-Path $pluginRoot "skills\$SkillName"
                 $manifestPath = Join-Path $pluginRoot 'plugin.json'
                 $json = Get-PluginJson
-                Write-Step "[agy] manifest -> $manifestPath"
+                Write-Step "[agy] plugin -> $pluginRoot"
                 if ($DryRun) {
+                    if (Get-Item -LiteralPath $pluginRoot -Force -ErrorAction SilentlyContinue) {
+                        Write-Step "[dry-run] would replace existing $pluginRoot"
+                    }
+                    Write-Step "[agy] skill -> $pluginSkillDest"
+                    Write-Step "[dry-run] would copy manifest skill files + LICENSE from $Source -> $pluginSkillDest"
+                    Write-Step "[agy] manifest -> $manifestPath"
                     Write-Step "[dry-run] would write $manifestPath :"
                     Write-Step $json
                 }
                 else {
-                    # UTF-8 without BOM on both Windows PowerShell 5.1 and PowerShell 7.
-                    [IO.File]::WriteAllText($manifestPath, $json + "`n", (New-Object System.Text.UTF8Encoding($false)))
+                    Assert-SafeSkillDest $pluginRoot
+                    $parent = Split-Path -Parent $pluginRoot
+                    New-Item -ItemType Directory -Path $parent -Force | Out-Null
+                    $stage = Join-Path $parent (".$SkillName.stage." + [guid]::NewGuid().ToString('N'))
+                    try {
+                        Write-Step "[agy] skill -> $pluginSkillDest"
+                        Copy-SkillPayload $srcDir (Join-Path $stage "skills\$SkillName")
+                        Write-Step "[agy] manifest -> $manifestPath"
+                        # UTF-8 without BOM on both Windows PowerShell 5.1 and PowerShell 7.
+                        [IO.File]::WriteAllText((Join-Path $stage 'plugin.json'), $json + "`n", (New-Object System.Text.UTF8Encoding($false)))
+                        Swap-StagedDir $stage $pluginRoot
+                    }
+                    catch {
+                        if (Get-Item -LiteralPath $stage -Force -ErrorAction SilentlyContinue) { Remove-Tree $stage }
+                        throw
+                    }
                 }
             }
         }
@@ -247,5 +508,22 @@ if ($DryRun) {
 }
 else {
     Write-Step ("$DisplayName installed for: " + ($targets -join ', '))
-    Write-Step "Start a new agent session and run /$SkillName (or /btg in Claude Code)."
+    $hasClaude = $targets -contains 'claude'
+    $hasAgy = $targets -contains 'agy'
+    $hasCodex = $targets -contains 'codex'
+    if ($hasCodex -and -not $hasClaude -and -not $hasAgy) {
+        Write-Step "Start a new Codex CLI session and invoke the $SkillName skill."
+    }
+    elseif ($hasClaude -and $hasCodex) {
+        Write-Step "Start a new agent session and run /$SkillName (or /btg in Claude Code), or invoke the $SkillName skill in Codex CLI."
+    }
+    elseif ($hasClaude) {
+        Write-Step "Start a new agent session and run /$SkillName (or /btg in Claude Code)."
+    }
+    elseif ($hasCodex) {
+        Write-Step "Start a new agent session and run /$SkillName (or invoke the $SkillName skill in Codex CLI)."
+    }
+    else {
+        Write-Step "Start a new agent session and run /$SkillName."
+    }
 }

@@ -1,3 +1,9 @@
+---
+role: enthusiast
+inputs: language, subject
+withheld: guild interview, legacy WIP, prior drafts
+writes: none (read-only)
+---
 # L3 Role Card — Enthusiast / Audience Discovery Lens
 
 **Epistemic Boundary:** Isolated fresh context. Zero shared history with any specialist interview. Do not read legacy drafts or prior rejected attempts.

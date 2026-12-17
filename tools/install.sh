@@ -20,6 +20,7 @@
 #   --agy-mode MODE    plugin (default) or skill
 #   -h, --help         show this help
 set -euo pipefail
+unset CDPATH
 
 # --- product metadata ---
 SKILL_NAME="bottega"
@@ -29,6 +30,19 @@ PLUGIN_DESCRIPTION="Intent-preserving delegation workshop: enthusiast and guild 
 PROMPT_1="Run Bottega to derive domain standards and self-distill an Intent.md before building"
 PROMPT_2="Start a Bottega workshop from my Intent.md with blind intent audit and a Protect List"
 PROMPT_3="Audit this draft with Bottega using blind audience and domain connoisseur lenses"
+REQUIRED_SKILL_FILES=(
+  "SKILL.md"
+  "references/master_templates.md"
+  "references/roles/enthusiast.md"
+  "references/roles/guild.md"
+  "references/roles/scout.md"
+  "references/roles/blind_critic.md"
+  "references/roles/connoisseur.md"
+  "references/roles/verifier.md"
+  "references/roles/protect_guard.md"
+  "references/roles/role_forger.md"
+)
+COMMAND_FILES=("bottega.md" "btg.md")
 
 TARGET="auto"
 AGY_MODE="plugin"
@@ -37,20 +51,32 @@ HOME_DIR="${HOME:-}"
 SOURCE=""
 
 usage() { sed -n '2,21p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; }
-# Fail loudly (not via a silent `set -e` abort on `shift 2`) when a flag lacks its value.
-need_value() { [ "$2" -ge 2 ] || { echo "error: $1 requires a value" >&2; exit 2; }; }
+# Fail loudly when a flag lacks its value or receives another flag token.
+need_value() {
+  if [ "$2" -lt 2 ] || [ -z "${3:-}" ] || [ "${3#-}" != "$3" ]; then
+    echo "error: $1 requires a value" >&2
+    exit 2
+  fi
+}
+
+check_eq_value() {
+  if [ -z "$2" ] || [ "${2#-}" != "$2" ]; then
+    echo "error: $1 requires a value" >&2
+    exit 2
+  fi
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --target) need_value "$1" $#; TARGET="$2"; shift 2 ;;
-    --target=*) TARGET="${1#*=}"; shift ;;
-    --agy-mode) need_value "$1" $#; AGY_MODE="$2"; shift 2 ;;
-    --agy-mode=*) AGY_MODE="${1#*=}"; shift ;;
+    --target) need_value "$1" $# "${2:-}"; TARGET="$2"; shift 2 ;;
+    --target=*) TARGET="${1#*=}"; check_eq_value "--target" "$TARGET"; shift ;;
+    --agy-mode) need_value "$1" $# "${2:-}"; AGY_MODE="$2"; shift 2 ;;
+    --agy-mode=*) AGY_MODE="${1#*=}"; check_eq_value "--agy-mode" "$AGY_MODE"; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
-    --home) need_value "$1" $#; HOME_DIR="$2"; shift 2 ;;
-    --home=*) HOME_DIR="${1#*=}"; shift ;;
-    --source) need_value "$1" $#; SOURCE="$2"; shift 2 ;;
-    --source=*) SOURCE="${1#*=}"; shift ;;
+    --home) need_value "$1" $# "${2:-}"; HOME_DIR="$2"; shift 2 ;;
+    --home=*) HOME_DIR="${1#*=}"; check_eq_value "--home" "$HOME_DIR"; shift ;;
+    --source) need_value "$1" $# "${2:-}"; SOURCE="$2"; shift 2 ;;
+    --source=*) SOURCE="${1#*=}"; check_eq_value "--source" "$SOURCE"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "error: unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -67,89 +93,283 @@ esac
 [ -n "$HOME_DIR" ] || { echo "error: HOME is not set; use --home DIR" >&2; exit 2; }
 
 log() { printf '%s\n' "$*"; }
-run() {
-  if [ "$DRY_RUN" -eq 1 ]; then log "[dry-run] $*"; else "$@"; fi
+
+missing_source_file() {
+  local dir="$1" rel cmd_name
+  for rel in "${REQUIRED_SKILL_FILES[@]}"; do
+    if [ ! -f "$dir/skill/$SKILL_NAME/$rel" ]; then
+      printf '%s\n' "$rel"
+      return 0
+    fi
+  done
+  for cmd_name in "${COMMAND_FILES[@]}"; do
+    if [ ! -f "$dir/commands/$cmd_name" ]; then
+      printf 'commands/%s\n' "$cmd_name"
+      return 0
+    fi
+  done
+  if [ ! -f "$dir/LICENSE" ]; then
+    printf 'LICENSE\n'
+    return 0
+  fi
+  return 1
 }
 
-# --- locate source (local checkout only) -------------------------------------
-if [ -z "$SOURCE" ]; then
-  SCRIPT_PATH="${BASH_SOURCE[0]:-}"
-  if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
-    SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
-    for cand in "$SCRIPT_DIR" "$SCRIPT_DIR/.."; do
-      if [ -f "$cand/skill/$SKILL_NAME/SKILL.md" ] && [ -f "$cand/skill/$SKILL_NAME/references/master_templates.md" ] && [ -f "$cand/skill/$SKILL_NAME/references/roles/blind_critic.md" ]; then SOURCE="$(cd "$cand" && pwd)"; break; fi
-    done
+is_complete_source() {
+  local rel cmd_name
+  for rel in "${REQUIRED_SKILL_FILES[@]}"; do
+    [ -f "$1/skill/$SKILL_NAME/$rel" ] || return 1
+  done
+  for cmd_name in "${COMMAND_FILES[@]}"; do
+    [ -f "$1/commands/$cmd_name" ] || return 1
+  done
+  [ -f "$1/LICENSE" ] || return 1
+  return 0
+}
+
+case "$(uname -s 2>/dev/null || true)" in
+  MINGW*|MSYS*|CYGWIN*) IS_CASE_INSENSITIVE=1 ;;
+  *) IS_CASE_INSENSITIVE=0 ;;
+esac
+
+normalize_cmp() {
+  if [ "$IS_CASE_INSENSITIVE" -eq 1 ]; then
+    printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
+  else
+    printf '%s' "$1"
   fi
-  if [ -z "$SOURCE" ]; then
-    echo "error: local $DISPLAY_NAME checkout not found (expected skill/$SKILL_NAME/SKILL.md, references/master_templates.md, and references/roles/ next to or above this script)." >&2
-    echo "       Clone https://github.com/Excelsus4/bottega and run tools/install.sh from the checkout, or pass --source <repo root>." >&2
+}
+
+path_dirname() {
+  local p="$1"
+  while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do p="${p%/}"; done
+  case "$p" in
+    /) printf '/\n' ;;
+    */*) p="${p%/*}"; printf '%s\n' "${p:-/}" ;;
+    *) printf '.\n' ;;
+  esac
+}
+
+resolve_canonical() {
+  # Resolve symlinks and junctions on both the target path and existing parent ancestors.
+  local p="$1" hops="${2:-0}"
+  [ "$hops" -lt 40 ] || { echo "error: cyclic symlink path: $p" >&2; exit 1; }
+  while [ "$p" != "/" ] && [ "${p%/}" != "$p" ]; do p="${p%/}"; done
+  if [ -d "$p" ]; then
+    (cd -P -- "$p" && pwd -P)
+    return 0
+  fi
+  if [ -L "$p" ]; then
+    local target
+    target="$(readlink -- "$p" 2>/dev/null || true)"
+    if [ -n "$target" ]; then
+      case "$target" in
+        /*) resolve_canonical "$target" $((hops + 1)); return $? ;;
+        *) resolve_canonical "$(path_dirname "$p")/$target" $((hops + 1)); return $? ;;
+      esac
+    fi
+  fi
+  local cur="$p" tail="" parent base
+  while [ ! -d "$cur" ]; do
+    case "$cur" in
+      /) break ;;
+      */*) parent="${cur%/*}"; [ -n "$parent" ] || parent="/"; base="${cur##*/}" ;;
+      *) parent="."; base="$cur" ;;
+    esac
+    [ "$parent" != "$cur" ] || break
+    tail="/$base$tail"
+    cur="$parent"
+  done
+  local resolved_dir
+  resolved_dir="$(cd -P -- "$cur" && pwd -P)"
+  # Collapse . and .. segments inside the non-existent tail.
+  local result="$resolved_dir" seg rest="${tail#/}"
+  while [ -n "$rest" ]; do
+    case "$rest" in
+      */*) seg="${rest%%/*}"; rest="${rest#*/}" ;;
+      *) seg="$rest"; rest="" ;;
+    esac
+    case "$seg" in
+      ""|".") ;;
+      "..")
+        if [ "$result" != "/" ]; then
+          result="${result%/*}"
+          [ -n "$result" ] || result="/"
+        fi ;;
+      *)
+        if [ "$result" = "/" ]; then result="/$seg"; else result="$result/$seg"; fi ;;
+    esac
+  done
+  printf '%s\n' "$result"
+}
+
+paths_overlap_cmp() {
+  local a="$1" b="$2"
+  [ "$a" != "/" ] && a="${a%/}"
+  [ "$b" != "/" ] && b="${b%/}"
+  if [ "$a" = "$b" ] || [ "$a" = "/" ] || [ "$b" = "/" ]; then
+    return 0
+  fi
+  case "$a" in
+    "$b"/*) return 0 ;;
+  esac
+  case "$b" in
+    "$a"/*) return 0 ;;
+  esac
+  return 1
+}
+
+assert_parent_not_file() {
+  local cur="$1" parent
+  while [ "$cur" != "/" ] && [ "${cur%/}" != "$cur" ]; do cur="${cur%/}"; done
+  case "$cur" in
+    /) return 0 ;;
+    */*) cur="${cur%/*}"; [ -n "$cur" ] || cur="/" ;;
+    *) return 0 ;;
+  esac
+  while [ -n "$cur" ] && [ "$cur" != "/" ] && [ "$cur" != "." ]; do
+    if [ -e "$cur" ] || [ -L "$cur" ]; then
+      if [ ! -d "$cur" ]; then
+        echo "error: refusing to overwrite non-directory ancestor: $cur" >&2
+        exit 1
+      fi
+      break
+    fi
+    case "$cur" in
+      */*) parent="${cur%/*}"; [ -n "$parent" ] || parent="/" ;;
+      *) parent="." ;;
+    esac
+    [ "$parent" != "$cur" ] || break
+    cur="$parent"
+  done
+}
+
+assert_safe_skill_dest() {
+  local dest="$1" dest_real dest_cmp
+  [ "$SKILL_NAME" = "bottega" ] || { echo "error: refusing to modify: unexpected SKILL_NAME '$SKILL_NAME'" >&2; exit 1; }
+  case "$dest" in
+    */"$SKILL_NAME") ;;
+    *) echo "error: refusing to modify unexpected path: $dest" >&2; exit 1 ;;
+  esac
+  if [ -e "$dest" ]; then
+    if [ "$dest" -ef "$SOURCE" ] || [ "$dest" -ef "$SOURCE/skill/$SKILL_NAME" ]; then
+      echo "error: refusing to modify destination overlapping source checkout: $dest" >&2
+      exit 1
+    fi
+  fi
+  dest_real="$(resolve_canonical "$dest")"
+  dest_cmp="$(normalize_cmp "$dest_real")"
+  if paths_overlap_cmp "$dest_cmp" "$SOURCE_REAL_CMP" || paths_overlap_cmp "$dest_cmp" "$SOURCE_SKILL_REAL_CMP"; then
+    echo "error: refusing to modify destination overlapping source checkout: $dest" >&2
     exit 1
   fi
-elif [ ! -f "$SOURCE/skill/$SKILL_NAME/SKILL.md" ] || [ ! -f "$SOURCE/skill/$SKILL_NAME/references/master_templates.md" ] || [ ! -f "$SOURCE/skill/$SKILL_NAME/references/roles/blind_critic.md" ]; then
-  echo "error: $SOURCE/skill/$SKILL_NAME/SKILL.md not found or incomplete; pass --source <repo root> of a $DISPLAY_NAME checkout" >&2
-  exit 1
-else
-  SOURCE="$(cd "$SOURCE" && pwd)"
-fi
-log "Source: $SOURCE"
+  assert_parent_not_file "$dest"
+}
 
-# --- resolve targets ---------------------------------------------------------
-TARGETS=""
-case "$TARGET" in
-  all) TARGETS="claude agy codex" ;;
-  auto)
-    if [ -d "$HOME_DIR/.claude" ]; then TARGETS="$TARGETS claude"; fi
-    if [ -d "$HOME_DIR/.gemini" ]; then TARGETS="$TARGETS agy"; fi
-    if [ -d "$HOME_DIR/.codex" ]; then TARGETS="$TARGETS codex"; fi
-    if [ -z "$TARGETS" ]; then log "No agent config dirs detected; defaulting to claude"; TARGETS="claude"; fi ;;
-  *) TARGETS="$TARGET" ;;
-esac
-TARGETS="${TARGETS# }"
-
-remove_dest() {
-  # Safety: only ever remove a path named after this product, and never overlap $SOURCE.
-  [ "$SKILL_NAME" = "bottega" ] || { echo "error: refusing to remove: unexpected SKILL_NAME '$SKILL_NAME'" >&2; exit 1; }
-  case "$1" in
-    */"$SKILL_NAME") ;;
-    *) echo "error: refusing to remove unexpected path: $1" >&2; exit 1 ;;
-  esac
-  if [ -d "$1" ] && [ ! -L "$1" ]; then
-    dest_real="$(cd "$1" && pwd)"
-    if [ "$dest_real" -ef "$SOURCE" ]; then
-      echo "error: refusing to remove destination overlapping source checkout: $1" >&2; exit 1
-    fi
-    src_cmp="$SOURCE"
-    dest_cmp="$dest_real"
-    case "$(uname -s 2>/dev/null || true)" in
-      MINGW*|MSYS*|CYGWIN*)
-        src_cmp="$(printf '%s' "$SOURCE" | tr '[:upper:]' '[:lower:]')"
-        dest_cmp="$(printf '%s' "$dest_real" | tr '[:upper:]' '[:lower:]')" ;;
-    esac
-    case "$src_cmp" in
-      "$dest_cmp"|"$dest_cmp"/*)
-        echo "error: refusing to remove destination overlapping source checkout: $1" >&2; exit 1 ;;
-    esac
-  fi
-  if [ -L "$1" ]; then
+remove_tree() {
+  local path="$1"
+  if [ -L "$path" ]; then
     # Symlink: remove the link only, never the link target's contents.
-    run rm -f "$1"
-  elif [ -e "$1" ]; then
-    # A previous install copied from a read-only source (0555 dirs / 0444 files)
-    # cannot be rm -rf'd without write permission on its directories.
-    if [ "$DRY_RUN" -eq 0 ]; then chmod -R u+w "$1" 2>/dev/null || true; fi
-    run rm -rf "$1"
+    rm -f "$path"
+  elif [ -e "$path" ]; then
+    chmod -R u+w "$path" 2>/dev/null || true
+    rm -rf "$path"
+  fi
+}
+
+stage_copy_skill() {
+  local dest_stage="$1" rel src dst dst_dir
+  mkdir -p "$dest_stage" || return 1
+  for rel in "${REQUIRED_SKILL_FILES[@]}"; do
+    src="$SOURCE/skill/$SKILL_NAME/$rel"
+    [ -f "$src" ] || { echo "error: missing required skill file: $src" >&2; return 1; }
+    dst="$dest_stage/$rel"
+    dst_dir="$(path_dirname "$dst")" || return 1
+    mkdir -p "$dst_dir" || return 1
+    cp -f "$src" "$dst" || return 1
+    chmod u+w "$dst" || return 1
+  done
+  [ -f "$SOURCE/LICENSE" ] || { echo "error: missing required LICENSE file: $SOURCE/LICENSE" >&2; return 1; }
+  cp -f "$SOURCE/LICENSE" "$dest_stage/LICENSE" || return 1
+  chmod u+w "$dest_stage/LICENSE" || return 1
+  chmod -R u+w "$dest_stage" || return 1
+}
+
+swap_staged_dir() {
+  local stage="$1" dest="$2" backup="${1}.old" moved_old=0
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    if ! mv "$dest" "$backup"; then
+      remove_tree "$stage"
+      echo "error: failed to back up existing destination: $dest" >&2
+      exit 1
+    fi
+    moved_old=1
+  fi
+  if ! mv "$stage" "$dest"; then
+    if [ "$moved_old" -eq 1 ]; then
+      mv "$backup" "$dest" 2>/dev/null || true
+    fi
+    remove_tree "$stage"
+    echo "error: failed to move staged install into place: $dest" >&2
+    exit 1
+  fi
+  if [ "$moved_old" -eq 1 ]; then
+    remove_tree "$backup"
   fi
 }
 
 install_skill_dir() {  # $1 label, $2 dest
-  log "[$1] skill -> $2"
-  remove_dest "$2"
-  run mkdir -p "$2"
-  run cp -R "$SOURCE/skill/$SKILL_NAME/." "$2/"
-  if [ "$DRY_RUN" -eq 0 ]; then
-    # Keep the installed copy owner-writable so the next reinstall can replace it.
-    chmod -R u+w "$2"
-    find "$2" -type d -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
+  local label="$1" dest="$2" parent stage
+  log "[$label] skill -> $dest"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    if [ -e "$dest" ] || [ -L "$dest" ]; then
+      log "[dry-run] would replace existing $dest"
+    fi
+    log "[dry-run] would copy manifest skill files + LICENSE from $SOURCE -> $dest"
+    return
+  fi
+  assert_safe_skill_dest "$dest"
+  parent="$(path_dirname "$dest")"
+  mkdir -p "$parent"
+  stage="$(mktemp -d "$parent/.$SKILL_NAME.stage.XXXXXX")"
+  if ! stage_copy_skill "$stage"; then
+    remove_tree "$stage"
+    exit 1
+  fi
+  swap_staged_dir "$stage" "$dest"
+}
+
+install_command_file() {  # $1 cmd_src, $2 cmd_dest
+  local cmd_src="$1" cmd_dest="$2" cmd_dir cmd_name stage backup moved_old=0
+  cmd_dir="$(path_dirname "$cmd_dest")"
+  cmd_name="${cmd_dest##*/}"
+  mkdir -p "$cmd_dir"
+  stage="$(mktemp "$cmd_dir/.$cmd_name.stage.XXXXXX")"
+  backup="${stage}.old"
+  if ! cp -f "$cmd_src" "$stage" || ! chmod u+w "$stage"; then
+    rm -f "$stage" 2>/dev/null || true
+    exit 1
+  fi
+  if [ -L "$cmd_dest" ] || [ -e "$cmd_dest" ]; then
+    if [ -d "$cmd_dest" ] && [ ! -L "$cmd_dest" ]; then
+      rm -f "$stage" 2>/dev/null || true
+      echo "error: refusing to overwrite directory: $cmd_dest" >&2
+      exit 1
+    fi
+    if [ ! -L "$cmd_dest" ]; then chmod u+w "$cmd_dest" 2>/dev/null || true; fi
+    if ! mv "$cmd_dest" "$backup"; then
+      rm -f "$stage" 2>/dev/null || true
+      exit 1
+    fi
+    moved_old=1
+  fi
+  if ! mv "$stage" "$cmd_dest"; then
+    if [ "$moved_old" -eq 1 ]; then mv "$backup" "$cmd_dest" 2>/dev/null || true; fi
+    rm -f "$stage" 2>/dev/null || true
+    exit 1
+  fi
+  if [ "$moved_old" -eq 1 ]; then
+    rm -f "$backup" 2>/dev/null || true
   fi
 }
 
@@ -169,30 +389,126 @@ plugin_json() {
 EOF
 }
 
+validate_all_targets() {
+  local t cmd_dir cmd_name cmd_src cmd_dest cmd_dest_cmp cmd_src_cmp plugin_root
+  for t in $TARGETS; do
+    case "$t" in
+      claude)
+        assert_safe_skill_dest "$HOME_DIR/.claude/skills/$SKILL_NAME"
+        cmd_dir="$HOME_DIR/.claude/commands"
+        assert_parent_not_file "$cmd_dir"
+        if { [ -e "$cmd_dir" ] || [ -L "$cmd_dir" ]; } && [ ! -d "$cmd_dir" ]; then
+          echo "error: refusing to overwrite non-directory path: $cmd_dir" >&2
+          exit 1
+        fi
+        for cmd_name in "${COMMAND_FILES[@]}"; do
+          cmd_src="$SOURCE/commands/$cmd_name"
+          if [ ! -f "$cmd_src" ]; then
+            echo "error: missing required command file: $cmd_src" >&2
+            exit 1
+          fi
+          cmd_dest="$cmd_dir/$cmd_name"
+          if [ -d "$cmd_dest" ]; then
+            echo "error: refusing to overwrite directory: $cmd_dest" >&2
+            exit 1
+          fi
+          if [ -e "$cmd_dest" ] && [ "$cmd_dest" -ef "$cmd_src" ]; then
+            echo "error: refusing to overwrite source command file in place: $cmd_dest" >&2
+            exit 1
+          fi
+          cmd_dest_cmp="$(normalize_cmp "$(resolve_canonical "$cmd_dest")")"
+          cmd_src_cmp="$(normalize_cmp "$(resolve_canonical "$cmd_src")")"
+          if [ "$cmd_dest_cmp" = "$cmd_src_cmp" ]; then
+            echo "error: refusing to overwrite source command file in place: $cmd_dest" >&2
+            exit 1
+          fi
+          if paths_overlap_cmp "$cmd_dest_cmp" "$SOURCE_REAL_CMP" || paths_overlap_cmp "$cmd_dest_cmp" "$SOURCE_SKILL_REAL_CMP"; then
+            echo "error: refusing to modify destination overlapping source checkout: $cmd_dest" >&2
+            exit 1
+          fi
+          if [ -f "$cmd_dest" ]; then
+            if ! grep -qi "bottega" "$cmd_dest"; then
+              echo "error: Refusing to overwrite unrelated command file: $cmd_dest" >&2
+              exit 1
+            fi
+          fi
+        done ;;
+      codex)
+        assert_safe_skill_dest "$HOME_DIR/.codex/skills/$SKILL_NAME" ;;
+      agy)
+        if [ "$AGY_MODE" = "skill" ]; then
+          assert_safe_skill_dest "$HOME_DIR/.gemini/config/skills/$SKILL_NAME"
+        else
+          plugin_root="$HOME_DIR/.gemini/config/plugins/$SKILL_NAME"
+          assert_safe_skill_dest "$plugin_root"
+          assert_safe_skill_dest "$plugin_root/skills/$SKILL_NAME"
+        fi ;;
+    esac
+  done
+}
+
+# --- locate source (local checkout only) -------------------------------------
+if [ -z "$SOURCE" ]; then
+  SCRIPT_PATH="${BASH_SOURCE[0]:-}"
+  if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
+    SCRIPT_DIR="$(cd -P -- "$(dirname -- "$SCRIPT_PATH")" && pwd -P)"
+    for cand in "$SCRIPT_DIR" "$SCRIPT_DIR/.."; do
+      if is_complete_source "$cand"; then SOURCE="$(cd -P -- "$cand" && pwd -P)"; break; fi
+    done
+  fi
+  if [ -z "$SOURCE" ]; then
+    echo "error: local $DISPLAY_NAME checkout not found (expected skill/$SKILL_NAME/SKILL.md, references/master_templates.md, all role cards, commands/bottega.md, commands/btg.md, and LICENSE next to or above this script)." >&2
+    echo "       Clone https://github.com/Excelsus4/bottega and run tools/install.sh from the checkout, or pass --source <repo root>." >&2
+    exit 1
+  fi
+elif ! is_complete_source "$SOURCE"; then
+  missing_file="$(missing_source_file "$SOURCE" || true)"
+  echo "error: $SOURCE/skill/$SKILL_NAME/SKILL.md not found or incomplete (missing ${missing_file:-SKILL.md}); pass --source <repo root> of a $DISPLAY_NAME checkout" >&2
+  exit 1
+else
+  SOURCE="$(cd -P -- "$SOURCE" && pwd -P)"
+fi
+SOURCE_REAL="$(resolve_canonical "$SOURCE")"
+SOURCE_SKILL_REAL="$(resolve_canonical "$SOURCE/skill/$SKILL_NAME")"
+SOURCE_REAL_CMP="$(normalize_cmp "$SOURCE_REAL")"
+SOURCE_SKILL_REAL_CMP="$(normalize_cmp "$SOURCE_SKILL_REAL")"
+log "Source: $SOURCE"
+
+# --- resolve targets ---------------------------------------------------------
+TARGETS=""
+case "$TARGET" in
+  all) TARGETS="claude agy codex" ;;
+  auto)
+    if [ -d "$HOME_DIR/.claude" ]; then TARGETS="$TARGETS claude"; fi
+    if [ -d "$HOME_DIR/.gemini" ]; then TARGETS="$TARGETS agy"; fi
+    if [ -d "$HOME_DIR/.codex" ]; then TARGETS="$TARGETS codex"; fi
+    if [ -z "$TARGETS" ]; then log "No agent config dirs detected; defaulting to claude"; TARGETS="claude"; fi ;;
+  *) TARGETS="$TARGET" ;;
+esac
+TARGETS="${TARGETS# }"
+
+# Validate all targets upfront before mutating any destination.
+validate_all_targets
+
 for t in $TARGETS; do
   case "$t" in
     claude)
       install_skill_dir claude "$HOME_DIR/.claude/skills/$SKILL_NAME"
       cmd_dir="$HOME_DIR/.claude/commands"
-      found_cmd=0
-      for cmd_src in "$SOURCE"/commands/*.md; do
-        [ -f "$cmd_src" ] || continue
-        if [ "$found_cmd" -eq 0 ]; then run mkdir -p "$cmd_dir"; found_cmd=1; fi
-        cmd_dest="$cmd_dir/$(basename "$cmd_src")"
+      for cmd_name in "${COMMAND_FILES[@]}"; do
+        cmd_src="$SOURCE/commands/$cmd_name"
+        if [ ! -f "$cmd_src" ]; then
+          echo "error: missing required command file: $cmd_src" >&2
+          exit 1
+        fi
+        cmd_dest="$cmd_dir/$cmd_name"
         log "[claude] command -> $cmd_dest"
-        if [ -d "$cmd_dest" ] && [ ! -L "$cmd_dest" ]; then
-          echo "error: refusing to overwrite directory: $cmd_dest" >&2; exit 1
+        if [ "$DRY_RUN" -eq 1 ]; then
+          log "[dry-run] would copy $cmd_src -> $cmd_dest"
+        else
+          install_command_file "$cmd_src" "$cmd_dest"
         fi
-        if [ -e "$cmd_dest" ] && [ "$cmd_dest" -ef "$cmd_src" ]; then
-          echo "error: refusing to overwrite source command file in place: $cmd_dest" >&2; exit 1
-        fi
-        if [ -L "$cmd_dest" ] || [ -e "$cmd_dest" ]; then run rm -f "$cmd_dest"; fi
-        run cp -f "$cmd_src" "$cmd_dest"
-        if [ "$DRY_RUN" -eq 0 ]; then chmod u+w "$cmd_dest"; fi
-      done
-      if [ "$found_cmd" -eq 0 ]; then
-        log "[claude] warning: no $SOURCE/commands/*.md found; skipping slash commands"
-      fi ;;
+      done ;;
     codex)
       install_skill_dir codex "$HOME_DIR/.codex/skills/$SKILL_NAME" ;;
     agy)
@@ -208,15 +524,32 @@ for t in $TARGETS; do
           log "[agy] warning: skill-mode install also exists at $skill_mode_dir (remove it to avoid a duplicate skill)"
         fi
         log "[agy] plugin -> $plugin_root"
-        remove_dest "$plugin_root"
-        install_skill_dir agy "$plugin_root/skills/$SKILL_NAME"
         manifest="$plugin_root/plugin.json"
-        log "[agy] manifest -> $manifest"
         if [ "$DRY_RUN" -eq 1 ]; then
+          if [ -e "$plugin_root" ] || [ -L "$plugin_root" ]; then
+            log "[dry-run] would replace existing $plugin_root"
+          fi
+          log "[agy] skill -> $plugin_root/skills/$SKILL_NAME"
+          log "[dry-run] would copy manifest skill files + LICENSE from $SOURCE -> $plugin_root/skills/$SKILL_NAME"
+          log "[agy] manifest -> $manifest"
           log "[dry-run] would write $manifest :"
           plugin_json
         else
-          plugin_json > "$manifest"
+          assert_safe_skill_dest "$plugin_root"
+          plugin_parent="$(path_dirname "$plugin_root")"
+          mkdir -p "$plugin_parent"
+          stage="$(mktemp -d "$plugin_parent/.$SKILL_NAME.stage.XXXXXX")"
+          log "[agy] skill -> $plugin_root/skills/$SKILL_NAME"
+          if ! stage_copy_skill "$stage/skills/$SKILL_NAME"; then
+            remove_tree "$stage"
+            exit 1
+          fi
+          log "[agy] manifest -> $manifest"
+          if ! plugin_json > "$stage/plugin.json"; then
+            remove_tree "$stage"
+            exit 1
+          fi
+          swap_staged_dir "$stage" "$plugin_root"
         fi
       fi ;;
   esac
@@ -226,5 +559,23 @@ if [ "$DRY_RUN" -eq 1 ]; then
   log "Dry run complete. No files were changed."
 else
   log "$DISPLAY_NAME installed for: $TARGETS"
-  log "Start a new agent session and run /$SKILL_NAME (or /btg in Claude Code)."
+  has_claude=0; has_agy=0; has_codex=0
+  for t in $TARGETS; do
+    case "$t" in
+      claude) has_claude=1 ;;
+      agy) has_agy=1 ;;
+      codex) has_codex=1 ;;
+    esac
+  done
+  if [ "$has_codex" -eq 1 ] && [ "$has_claude" -eq 0 ] && [ "$has_agy" -eq 0 ]; then
+    log "Start a new Codex CLI session and invoke the $SKILL_NAME skill."
+  elif [ "$has_claude" -eq 1 ] && [ "$has_codex" -eq 1 ]; then
+    log "Start a new agent session and run /$SKILL_NAME (or /btg in Claude Code), or invoke the $SKILL_NAME skill in Codex CLI."
+  elif [ "$has_claude" -eq 1 ]; then
+    log "Start a new agent session and run /$SKILL_NAME (or /btg in Claude Code)."
+  elif [ "$has_codex" -eq 1 ]; then
+    log "Start a new agent session and run /$SKILL_NAME (or invoke the $SKILL_NAME skill in Codex CLI)."
+  else
+    log "Start a new agent session and run /$SKILL_NAME."
+  fi
 fi

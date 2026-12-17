@@ -1,3 +1,9 @@
+---
+role: guild
+inputs: language, subject, target_context_and_scale
+withheld: enthusiast interview, legacy WIP
+writes: none (read-only)
+---
 # L3 Role Card — Master Guild / Specialist Discovery Lens
 
 **Epistemic Boundary:** Isolated fresh context. Zero shared history with the enthusiast interview. Ground every answer in the supplied target context and scale.
