@@ -34,16 +34,15 @@ Set-StrictMode -Version 2.0
 # --- product metadata ---
 $SkillName = 'bottega'
 $DisplayName = 'Bottega'
-$PluginVersion = '0.2.0'
-$PluginDescription = 'Intent-preserving delegation workshop: enthusiast and guild discovery, director cut, blind intent audit, and self-distilled Intent.md.'
+$PluginVersion = '0.3.0'
+$PluginDescription = 'Intent-preserving delegation toolkit: dual discovery, active-tool blind audit, Protect List, and self-distilled Intent.md.'
 $SuggestedPrompts = @(
     'Run Bottega to derive domain standards and self-distill an Intent.md before building',
-    'Start a Bottega workshop from my Intent.md with blind intent audit and a Protect List',
-    'Audit this draft with Bottega using blind audience and domain connoisseur lenses'
+    'Start a Bottega workshop from my Intent.md with active-tool audit and a Protect List',
+    'Audit this work with Bottega using blind audience and domain connoisseur lenses'
 )
 $RequiredSkillFiles = @(
     'SKILL.md',
-    'references\master_templates.md',
     'references\roles\enthusiast.md',
     'references\roles\guild.md',
     'references\roles\scout.md',
@@ -75,6 +74,9 @@ function Get-MissingSourceFile([string]$Dir) {
         if (-not (Test-Path -LiteralPath (Join-Path $Dir "commands\$cmdName") -PathType Leaf)) {
             return "commands\$cmdName"
         }
+    }
+    if (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\references\master_templates.md")) {
+        return 'incompatible legacy layout (references\master_templates.md)'
     }
     if (-not (Test-Path -LiteralPath (Join-Path $Dir 'LICENSE') -PathType Leaf)) {
         return 'LICENSE'
@@ -400,7 +402,7 @@ if (-not $Source) {
         }
     }
     if (-not $Source) {
-        Write-Error ("Local $DisplayName checkout not found (expected skill\$SkillName\SKILL.md, references\master_templates.md, all role cards, commands\bottega.md, commands\btg.md, and LICENSE next to or above this script). " +
+        Write-Error ("Local $DisplayName checkout not found (expected skill\$SkillName\SKILL.md, all role cards, commands\bottega.md, commands\btg.md, and LICENSE next to or above this script). " +
             'Clone https://github.com/Excelsus4/bottega and run tools\install.ps1 from the checkout, or pass -Source <repo root>.') -ErrorAction Continue
         exit 1
     }

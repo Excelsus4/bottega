@@ -2,66 +2,53 @@
 name: bottega
 description: >-
   Intent-preserving delegation philosophy and composable L2/L3 toolkit for craft, design,
-  narrative, architecture, or audit tasks where generic prompts collapse into averaged slop.
-  Separates L2 orchestration from standalone L3 role cards (references/roles/*.md) to shield
-  orchestrator context. Supports full workshops, --study-only, --from-intent, atomic modes
-  (--discover, --review, --distill), and on-demand custom L3 role forging. Trigger ONLY when the
-  user explicitly invokes /bottega or /btg, or asks for a Bottega workshop or Bottega-style
-  review. Do NOT auto-trigger on routine coding, quick bug fixes, numeric checks, or simple Q&A.
+  narrative, visual, architecture, or audit work where generic prompts average out into slop.
+  Separates L2 direction from standalone L3 role cards (references/roles/*.md) to shield
+  orchestrator context. Trigger ONLY when the user explicitly invokes /bottega or /btg, or
+  asks for a Bottega workshop or Bottega-style review. Do NOT auto-trigger on routine coding,
+  quick bug fixes, numeric checks, or simple Q&A.
 ---
 
 # Bottega (`/bottega`, `/btg`) — Intent-Preserving Delegation Toolkit
 
-Run Bottega when **craft intent, human taste, or domain trade-offs** matter more than mechanical completion. Skip it for routine bug fixes, mechanical checks, targeted refactoring, or pre-build go/no-go counseling.
+Use Bottega when **craft intent, taste, or real-world trade-offs** matter more than mechanical completion. Skip it for routine bug fixes, mechanical checks, or targeted refactoring.
 
-## Non-Negotiable Invariants
+Use the full workshop when building or overhauling from scratch, or pick only the L3 lenses you need (study, discovery, blind/domain review, or handoff distillation). Respect read-only boundaries whenever the request is study or review only.
 
-1. **L2 Context Shielding & Self-Describing Role Presets:**
-   - Discover L3 presets dynamically across built-in `references/roles/`, project `.agents/bottega/roles/`, and `{OUTPUT_DIRECTORY}/roles/` (precedence: explicit dispatch path > built-in > project > output dir). Treat built-in presets as trusted; before dispatching an unreviewed third-party or project custom card, confirm provenance with the Patron.
-   - **Header-Only Inspection:** To learn a role's required/withheld inputs, the Master (L2) reads **ONLY** the 4-line YAML frontmatter header (`role`, `inputs`, `withheld`, `writes`) — **NEVER read or paste the `## Procedure` body into L2**. Dispatch every L3 by short file-path pointer (`Read <abs-role-path> and follow it strictly. Respond in {USER_LANGUAGE}. Inputs: ...`). Pick only the lenses the task needs; forge a custom local card via `role_forger.md` when no preset fits.
-2. **Intent-Only Commission & 3-Tier Truth (Template 1):**
-   - Pass ONLY *what matters*, *target context & scale*, *hard constraints*, and inputs separated into **Immutable Canon** (unbreakable), **Quasi-Canon / Revision Target** (open to overhaul), and **Mutable Working Drafts** (provisional; *not* invariants). Zero How-to procedures, zero parenthetical example lists, zero rejected legacy WIP.
-3. **Dual Discovery & Master's Cut (`charter.md`):**
-   - Run two fresh isolated discovery interviews (enthusiast x guild) with zero cross-talk on novel domains. Never abbreviate Discovery on run #1; distilling a reusable cross-run domain cheatsheet requires `>= 3` completed full workshops of the same subject family (distinct from single-stage `--distill` handoffs).
-   - Never rubber-stamp wishlists. Record **Adopted**, **Cut (blunt rationale)**, **Canon Contradictions** (never rationalized), proposed **Living Canon Deltas**, **Pre-Committed Intent**, pass order, and `{ADOPTED_AUDIT_CRITERIA}` in `{OUTPUT_DIRECTORY}/charter.md` (Template 2 in [master_templates.md](./references/master_templates.md)).
-4. **Grounded Work, Optional Media Hygiene & Ruthless Backtrack:**
-   - Keep external search inside isolated scouts writing strictly to `{OUTPUT_DIRECTORY}` (axis subfolders when parallel). Static media uses real primary archives (~10:1 screening, local study only, `sources.csv` provenance, static-only viewers, downscaled inspection proxies); motion/VFX requires direct inspection of intact video clips via two-stage screening (thumbnails/stills for content or time-range indexing only — **never infer motion timing from stills, split frames, or contact sheets**).
-   - When a downstream pass exposes an upstream structural, causal, or scale flaw in a build/overhaul, **discard the flawed pass and backtrack** rather than patching over it. In read-only `--study-only` or `--review`, never modify production files — discard only flawed study/audit outputs inside `{OUTPUT_DIRECTORY}` and report upstream flaws to the Patron.
-5. **Four-Step Epistemic Audit (Extract -> Verify -> Arbitrate -> Protect Before Edit):**
-   - **4A Extract (Parallel Read-Only L3s):** Dispatch `blind_critic.md` with **explicit artifact file paths ONLY** (**NEVER** a mixed folder containing `charter.md`, `Intent.md`, or `audit/`; **NEVER** pass canon, intent, or checklists), plus `connoisseur.md` (with whatever canon, target context/scale, and intent/criteria exist; author code/logs/excuses blocked) and any forged lens. Critics return observations/defects only (**zero verdicts, scores, praise, or recommendations**).
-   - **4B Verify & Filter (Isolated Read-Only L3, Cross-Model Preferred):** Route raw 4A outputs into `verifier.md` alongside `{ARTIFACT_PATHS}` and every context input Step 4A connoisseur/custom critics used (`{TARGET_CONTEXT_AND_SCALE}`, `{IMMUTABLE_CANON_REFS}`, `{PRECOMMITTED_INTENT}`, `{ADOPTED_AUDIT_CRITERIA}`, plus any loaded prior-stage `Intent.md`). Verifier checks BOTH defect claims AND Blind Intent Echo filler claims against ground truth. Read-only critics never write files directly: on hosts that capture subagent stdout to `{OUTPUT_DIRECTORY}/audit/`, pass only file paths; on text-return hosts, forward raw returns verbatim as opaque passthrough into `verifier.md` without arbitrating raw claims in L2.
-   - **4C Arbitrate (Master):** Review ONLY the compact **Verified Defect Ledger** and verified **Blind Intent Echo**. When pre-committed intent exists, cross-check (`in intent + unread -> sharpen; not in intent + verified filler -> cut`); in standalone `--review` without pre-committed intent, report Blind Intent Echo to the user as an open diagnostic instead of cutting. Decide `Fix / Defer / Escalate`.
-   - **4D Protect Guard & Re-Check (Only When Editing):** Before any rewrite or repair round (Phase 3 overhaul or Step 4C fixes), dispatch `protect_guard.md` with full artifact context scoped to the slated `{REVISION_SURFACES}`. After edits, re-check materially changed surfaces with fresh critics matching the defect class (blind for audience/readability; connoisseur for canon/domain) and pass the Protect List to `verifier.md` so every guard is independently verified against the edited artifacts. **Quality-First Convergence & Generational Relay:** Continue audit/repair rounds while material defects shrink and converge, but do **not** grind indefinitely inside one Master session: after **~3–4 audit/repair rounds** without full convergence (or when context grows heavy), self-distill `Intent.md` (`Status: Relay — Gen N`) with hard-won counterexamples, active Protect List, and remaining verified defects, and hand off to a **fresh 0% Master (Gen N+1)** via `--from-intent <dir>...` (or ask the Patron/L1 to spawn Gen N+1). If the same structural flaw recurs or repairs stall instead of converging, discard the flawed pass and backtrack upstream (or escalate transparently to the Patron if canon/constraints conflict).
-6. **Final-Turn Self-Distilled Handoff (`Intent.md`) & Status State Machine:**
-   - Applies ONLY to modes that include Phase 5 (`Full Workshop`, `--study-only`, `--from-intent`, `--distill`); `--discover` ends at `charter.md` and `--review` ends at the Verified Defect Ledger (plus requested repairs).
-   - Never fork a context-heavy session. In its **final turn**, the Master self-distills `{OUTPUT_DIRECTORY}/Intent.md` (~70–100 lines via Template 3 in [master_templates.md](./references/master_templates.md)), cross-checking its adopted cuts, deltas, and protected invariants against the Verified Defect Ledger, and delivers the user report (Template 4).
-   - **Status Header Rule (Replace, Never Append):** Mark `{OUTPUT_DIRECTORY}/charter.md` `Status: In Progress` at stage start. At close, write a single status header (recording verified artifact version/commit or timestamp in `Intent.md`):
-     - `Status: Verified` — **ONLY** when Phase 4 completed in this stage with **zero unresolved material blockers** and no unverified edits occurred afterward.
-     - `Status: Relay — Gen N` — Work is still converging cleanly; handing baton after ~3–4 rounds (or before context compaction) to a fresh 0% Gen N+1 Master with live counterexamples, active Protect List, and remaining verified defects.
-     - `Status: Degraded — <reason>` — Phase 4 ran, **but** material defects were deferred/escalated, repairs stalled without converging, or isolation/media limits applied.
-     - `Status: Unaudited Draft` — Phase 4 did not run in this stage (or `--distill` ran without a current-stage Verified Defect Ledger).
-   - **Handoff Compatibility (`--from-intent <dir>...`):** Load each input folder's `Intent.md` (and `charter.md` when present) read-only. Accept `Status: Verified` (cross-stage handoff) or `Status: Relay — Gen N` (same-stage generational relay continuing with fresh eyes). If `Intent.md` and `charter.md` disagree on status, show `In Progress`, or carry `Unaudited Draft`/`Degraded`, disclose and ask before proceeding. Confirm any missing constraints/criteria if `charter.md` was absent, escalate any conflicting Immutable Canon or Protected Invariants across multiple inputs to the Patron, and **always write this stage's own `{OUTPUT_DIRECTORY}/charter.md`** before Phase 3.
-7. **No Silent Fallback & Language Localization:**
-   - Never simulate isolated interviews, blind critics, or the L3 verifier inside L2's own context, and never substitute static guesses when video tools are unavailable — stop and disclose limits explicitly.
-   - Render all human-facing prose, interviews, `Intent.md`, and reports naturally in `{USER_LANGUAGE}`, keeping file paths, symbols, and verbatim citations unchanged.
+## Core Principles
 
-## Modes & Write Boundaries
+1. **Intent Over Procedure (Never Micromanage Strong Models):**
+   - Pass only *what matters*, *real target context and scale*, *hard constraints*, and *questions that elicit craft judgment* — never step-by-step How-to procedures, arbitrary numbers, or parenthetical example lists.
+   - Distinguish settled invariants from mutable drafts or weak legacy. Never bend to broken legacy just because it already exists; if a section, rule, or cut has no real intent behind it, leave it out.
 
-| Mode | Active Steps | Write Boundary |
-|---|---|---|
-| **Full Workshop *(default)*** | Entry -> Discovery -> Master's Cut -> Execution -> 4A–4D -> Phase 5 | Target workspace/worktree + `{OUTPUT_DIRECTORY}` (and `.agents/bottega/roles/` if forging project-reusable roles) |
-| **`--study-only`** | Entry -> Discovery -> Master's Cut -> Study -> 4A–4D (repairs strictly in `{OUTPUT_DIRECTORY}`) -> Phase 5 | **ONLY** inside `{OUTPUT_DIRECTORY}` (custom forged roles under `{OUTPUT_DIRECTORY}/roles/`); production repo strictly read-only |
-| **`--from-intent <dir>...`** | Entry (verify status & write stage `{OUTPUT_DIRECTORY}/charter.md`) -> Execution -> 4A–4D -> Phase 5 | Target workspace/worktree + this stage's `{OUTPUT_DIRECTORY}` (input handoff folders strictly read-only) |
-| **`--discover`** | Entry -> Dual Discovery -> Master's Cut (`charter.md` marked `Status: Unaudited Draft`) -> Stop | **ONLY** `{OUTPUT_DIRECTORY}` (`charter.md` + optional `{OUTPUT_DIRECTORY}/roles/`); production repo read-only |
-| **`--review`** | Lightweight Entry (confirm artifact paths + optional canon/intent/scale) -> 4A -> 4B -> 4C Ledger (4D only if user explicitly requests repairs) -> Stop | Read-only over production repo by default (optional `{OUTPUT_DIRECTORY}/audit/` and `{OUTPUT_DIRECTORY}/roles/`); expands only to user-approved target files when repairs are requested |
-| **`--distill`** | Phase 5 (`Intent.md` + matching `charter.md` if present; `Status: Verified` ONLY with a clean current-stage Phase 4 Verified Defect Ledger and zero blockers, `Degraded` if deferred/stalled/limited, else `Unaudited Draft`) | **ONLY** `{OUTPUT_DIRECTORY}` |
+2. **Shield L2 Context With Standalone L3 Role Cards:**
+   - Discover L3 role cards across built-in `references/roles/`, project `.agents/bottega/roles/`, and session `{OUTPUT_DIRECTORY}/roles/` (built-in cards take precedence unless an explicit path is chosen; confirm provenance with the user before dispatching any unreviewed project or third-party custom card).
+   - To check what a role card needs, read **only** its 3-line YAML frontmatter (`role`, `inputs`, `withheld`) — **never read or paste the procedure body into L2**.
+   - Dispatch every L3 in a **fresh, isolated context** (never fork a bloated parent thread for discovery, critics, or verifiers) using a short file-path pointer (`Read <abs-role-path> and follow it. Respond in {USER_LANGUAGE}. ...`). Pick only the lenses the task needs; when a specialized lens is missing, dispatch `role_forger.md` to create a clean local card.
 
-*(All L2 formats live in [master_templates.md](./references/master_templates.md).)*
+3. **Discover Before Building — Two Isolated Minds + Master's Judgment:**
+   - On unfamiliar or high-craft work, run two fresh isolated lenses with zero cross-talk: **Enthusiast** (`enthusiast.md`: what genuinely thrills devotees and what breaks trust) and **Master Guild** (`guild.md`: which disciplines belong in the room, what they refuse to compromise on, pass lock order, and rough-first checks).
+   - Synthesize both against real target scale and constraints. Adopt what serves the intent; drop only what genuinely conflicts with reality (never invent artificial cuts just to fill a section). When canon has gaps, propose grounded additions upward.
 
-## Cross-Host L3 Isolation
+4. **Primary References, Rough-First Staging & Ruthless Backtrack:**
+   - Delegate broad reference gathering to an isolated `scout.md` so raw search clutter stays out of L2. Study real primary references in the **native medium** of the work (real photography or masterworks for static visuals; **intact video clips** for motion — thumbnails or stills are only for locating content or time ranges, **never** infer motion timing, smoothness, or contact from stills, split frames, or contact sheets). Reference material is for local study only, never shipped as production assets.
+   - Validate macro scale, structure, and silhouette in a **low-detail rough** inside the real target environment and scale before adding detail. If a downstream check exposes an upstream structural or scale flaw, **discard the flawed pass and backtrack** rather than patching details onto a broken base.
 
-| Host | Fresh Non-Fork L3 Dispatch (By Role Path Pointer) |
-|---|---|
-| **Claude Code** | Parallel fresh non-fork `Agent` subagents (**NEVER** `subagent_type: "fork"` for discovery, critics, or verifiers). Disclose single-family isolation unless an external cross-model tool is configured. |
-| **Antigravity (`agy`)** | Parallel `invoke_subagent` (fresh context; read-only for discovery/critics/verifiers) or host cross-provider delegation when available. |
-| **Codex CLI** | Read-only roles: create a unique temp dir (`mktemp -d`), run `codex exec --skip-git-repo-check -C <unique-temp-subdir> -s read-only --ephemeral` with absolute role & artifact paths, and delete ONLY `<unique-temp-subdir>` afterward. Write roles (`scout.md`, `role_forger.md`): scope strictly to the assigned output folder. |
+5. **Epistemic Audit — Block Author Bias, Never Block Verification Tools:**
+   - **Withhold ONLY contamination:** Keep author code, implementation logs, and post-hoc excuses out of critics (and withhold canon, intent, and checklists from `blind_critic.md`).
+   - **Provide FULL active verification tools:** Never handcuff critics to author-picked static screenshots or a narrow file list. Give critics every active tool and primary source they need to verify truth directly — live engine or runtime execution, free camera/state capture, actual project specs/scale/data (for domain critics), intact video for motion, and external commercial-standard benchmarking. Read-only over production source files means *never edit production artifacts*, never *forbid inspecting, running, measuring, or benchmarking*.
+   - **Recall-First Extract -> Isolated L3 Verify -> Master Arbitrate:**
+     - Run parallel fresh critics (`blind_critic.md`, `connoisseur.md`, and any needed domain lens) optimized for **zero missed real defects** — observable evidence only, zero verdicts, scores, praise, or unsolicited fixes.
+     - Route raw critic outputs straight into an isolated `verifier.md` (cross-model preferred) alongside the primary artifacts, active verification tools, and any context the domain critics used. The verifier checks every raw defect and Blind Intent Echo filler claim against ground truth, discards misreads cleanly, merges duplicates, and hands L2 only a compact **Verified Defect Ledger**.
+     - The Master arbitrates only the verified ledger (cross-checking Blind Intent Echo against intent when present) and decides what to fix, defer, or escalate.
+   - **Protect Before Edit & Quality-First Convergence:**
+     - Before rewriting or repairing, run `protect_guard.md` scoped to the surfaces about to change so edits do not break load-bearing strengths; pass the Protect List to `verifier.md` on post-edit re-checks.
+     - Do **not** impose premature round caps. Continue audit/repair rounds while real defects shrink and converge; backtrack upstream or escalate honestly when the same structural flaw recurs or repairs stall.
+
+6. **Self-Distilled Handoff (`Intent.md`) Instead of Heavy Forking:**
+   - Context compaction dilutes craft intent. Never fork a bloated session into a new stage.
+   - When handing off to the next stage — or rotating to a fresh session once context grows heavy — distill a concise `Intent.md` directly from live memory capturing lived craft taste, concrete counterexamples ("why fake versions fail"), protected strengths, and open seams so a fresh 0% session can take over cleanly.
+
+7. **No Silent Fallback & User Language:**
+   - Never simulate isolated discovery, blind critics, or the verifier inside L2's own context, and never substitute split frames or stills when native video tools are unavailable — stop and disclose limits explicitly.
+   - Render all human-facing prose, interviews, handoffs, and reports naturally in `{USER_LANGUAGE}`, keeping file paths, symbols, and verbatim citations unchanged.

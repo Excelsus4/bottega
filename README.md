@@ -10,7 +10,7 @@
 
 # 🏛️ Bottega
 
-### *An intent-preserving delegation philosophy: derive standards from two minds, cut like a director, audit blind, and hand off via self-distilled `Intent.md`.*
+### *An intent-preserving delegation philosophy: pass intent instead of procedures, shield L2 context with L3 role cards, audit with full active verification tools, and hand off via self-distilled `Intent.md`.*
 
 <p>
   <a href="./README.md"><strong>English</strong></a> · <a href="./README.ko.md">한국어</a>
@@ -25,141 +25,55 @@
 
 > *"Bottega" (Italian) is the Renaissance master's workshop — where a director holds the artistic reins while apprentices study primary reality, test every pass without excuses, and pass living craft down to the next bench.*
 >
-> **Bottega** (`/bottega`, `/btg`) is a plain-text, zero-dependency delegation toolkit that keeps craft intent intact across multi-agent sessions — separating L2 direction from isolated L3 role presets (`roles/*.md`), atomic modes (`--discover`, `--review`, `--distill`), and self-distilled `Intent.md` handoffs.
+> **Bottega** (`/bottega`, `/btg`) is a plain-text, zero-dependency delegation toolkit that keeps craft intent intact across multi-agent sessions — separating L2 direction from standalone L3 role cards (`references/roles/*.md`) with zero rigid form templates, zero arbitrary round caps, and full active verification tools for critics.
 
 </div>
 
 ---
 
-## 🔥 The Problem: Neutral Prompts Unlock Textbook Averages; Heavy Checklists Trigger Box-Ticking
+## 🔥 The Problem: Neutral Prompts Average Out; Over-Prescribed Procedures Kill Deep Thinking
 
-Whenever you delegate work where **craft intent, human taste, or domain trade-offs** matter — game systems, narrative writing, visual or motion design, UX, architecture, or deep audits — three failure modes commonly appear:
+Whenever you delegate work where **craft intent, taste, or real-world trade-offs** matter — game systems, narrative, visual/motion design, UX, architecture, or deep audits — four failure modes show up repeatedly:
 
-1. **Textbook Averaging (Under-Directed):** Asking neutrally (*"design X"*, *"write Y"*) often pulls generation toward dry tutorial and corporate-spec boilerplate with weak conviction.
-2. **Checklist Theater (Over-Prescribed):** Pasting a 100-line How-to manual packed with parenthetical examples can cause strong models to tick off your examples instead of reasoning from craft reality.
-3. **Context Decay & Excuse Generation (Long-Thread Drift):** Forking a context-full research session risks auto-compaction that dilutes original intent — while asking an author *"why did you include this?"* often invites plausible post-hoc rationalizations for weak filler.
-
----
-
-## 💡 Why It Works: Dual-Lens Pretraining Activation (Critics × Audience)
-
-Film criticism has separated **Critics** (craft, structure, discipline) from **Audiences** (passion, emotional thrill, fan dealbreakers) for decades — because either axis alone fails (*pure specialists build lifeless tech demos; pure fans build incoherent indulgence*).
-
-In an LLM, asking those two questions in **separate fresh contexts before work begins** steers generation out of neutral corporate boilerplate toward two complementary angles:
-- **The Enthusiast Lens** taps into audience critiques, reviews, and fandom commentary explaining *what excites readers or players* and *what breaks immersion*.
-- **The Master Guild Lens** taps into practitioner talks, making-of notes, and post-mortems explaining *what each discipline protects* and *in what order passes lock*.
-
-The **Master** then cuts both wishlists against real constraints — giving you domain-grounded criteria across varied craft tasks without maintaining rigid per-domain checklists.
+1. **Textbook Averaging:** Neutral prompts (*"design X"*, *"write Y"*) pull strong models toward dry boilerplate with weak conviction.
+2. **Checklist Theater:** Pasting step-by-step How-to manuals, rigid templates, or arbitrary numbers turns deep thinking into box-ticking — models fill empty sections (even inventing pointless cuts) instead of thinking from craft reality.
+3. **Handcuffed Critics:** Confusing *author-bias isolation* with *tool denial* locks critics into author-picked static screenshots, letting macro scale or runtime failures pass undetected across dozens of rounds.
+4. **Context Decay:** Forking a bloated thread triggers compaction that washes away hard-won craft taste and counterexamples.
 
 ---
 
-## 🏛️ How Bottega Works: L2 Context Shielding + Composable L3 Role Presets
+## 💡 Core Principles
 
-**Bottega** physically separates **L2 orchestration** from **L3 role prompt cards (`references/roles/*.md`)**:
-- **L2 Context Shielding:** The **Master (L2 orchestrator)** reads **only** each role card's 4-line YAML frontmatter header (`role`, `inputs`, `withheld`, `writes`) to check inputs — never reading or pasting the `## Procedure` body into L2. It dispatches isolated L3 subagents with a short pointer naming the role card path and exact allowed inputs.
-- **Presets, Not Rigid Rails:** Pick only the L3 presets your task needs (Full Workshop, `--study-only`, `--from-intent <dir>...`, or atomic `--discover`, `--review`, `--distill`), or dispatch **`roles/role_forger.md`** to forge a custom local L3 role card (discovered dynamically across `references/roles/`, `.agents/bottega/roles/`, and `{OUTPUT_DIRECTORY}/roles/`). *(Custom roles proven across 3–4 real runs can be proposed upstream via a Pull Request to `Excelsus4/bottega` with owner approval.)*
+1. **Intent Over Procedure:** Give strong models only *what matters*, *real target context and scale*, *hard constraints*, and *questions that elicit craft judgment* — never How-to procedures, arbitrary numbers, or parenthetical example lists. If a section or cut has no real intent behind it, leave it out.
+2. **L2 Context Shielding:** Standalone L3 role cards live under [`skill/bottega/references/roles/`](./skill/bottega/references/roles/). The Master (L2) reads **only** each card's 3-line YAML frontmatter (`role`, `inputs`, `withheld`) and dispatches isolated L3 subagents by file path — keeping heavy recall-first audit instructions out of L2's own thinking. Pick only the lenses a task needs, or forge a custom local card with `role_forger.md`.
+3. **Two Isolated Minds Before Building:** Run **Enthusiast** (`enthusiast.md`: what genuinely thrills devotees and breaks trust) and **Master Guild** (`guild.md`: what disciplines belong in the room, non-negotiables, pass order, rough-first checks) in separate fresh contexts, then synthesize for actual target scale and constraints.
+4. **Primary References, Rough-First & Ruthless Backtrack:** Keep broad reference hunting inside an isolated `scout.md` in the **native medium** (real photography/masterworks for static visuals; **intact video clips** for motion — never infer motion timing from stills, split frames, or contact sheets). Validate macro scale and structure in a low-detail rough inside the real target environment first; when an upstream structural or scale flaw appears, discard the flawed pass and backtrack instead of patching over it.
+5. **Epistemic Audit — Block Author Bias, Never Block Verification Tools:**
+   - **Withhold ONLY contamination:** Keep author code, process logs, and post-hoc excuses away from critics (plus canon/intent from `blind_critic.md`).
+   - **Grant FULL active verification tools:** Never trap critics inside author-picked static screenshots. Give them live engine/runtime execution, free camera or state capture, actual project specs/scale/data (for domain critics), intact video for motion, and external commercial-standard benchmarking. Not editing production files never means forbidding active inspection.
+   - **Recall-First Extract → Isolated L3 Verify → Master Arbitrate:** Parallel fresh critics (`blind_critic.md`, `connoisseur.md`, or forged domain lenses) sweep for **zero missed real defects** (observable evidence only — zero verdicts, scores, praise, or unsolicited fixes). An isolated `verifier.md` (cross-model preferred) checks every raw defect and Blind Intent Echo filler claim against ground truth, discards misreads cleanly, merges duplicates, and hands L2 only a compact **Verified Defect Ledger**.
+   - **Protect Before Edit & Quality-First Convergence:** Before editing, `protect_guard.md` locks load-bearing strengths on the surfaces slated for change so repairs do not regress what already works. Never impose premature round caps — continue while real defects converge, and backtrack or escalate honestly if the same structural flaw recurs or repairs stall.
+6. **Self-Distilled `Intent.md` Handoff:** Never fork a context-heavy session into a new stage. Distill a concise `Intent.md` directly from live memory — capturing lived taste, concrete counterexamples, protected strengths, and open seams — so a fresh 0% session can take over cleanly.
 
 <p align="center">
-  <img src="./assets/architecture.svg" alt="Bottega v0.2 Intent-Preserving Delegation Toolkit Architecture Diagram" width="640" />
+  <img src="./assets/architecture.svg" alt="Bottega v0.3 Intent-Preserving Delegation Toolkit Architecture Diagram" width="640" />
 </p>
 
-> **Entry — Minimal Patron Commission *(Intent Only & 3-Tier Truth)*:** Pass ONLY *what matters*, *real target context & scale*, *truth-tiered inputs* (**Immutable Canon** vs. **Quasi-Canon Revision Target** vs. **Mutable Working Drafts** so rough numbers never masquerade as invariants), and *hard constraints* — **zero How-to steps, zero parenthetical examples, zero rejected legacy WIP**. Run `--study-only` for research/audits, or `--from-intent <dir>...` to start a fresh 0% build directly at Phase 3 from one or more verified handoff folders (`Intent.md` + `charter.md`).
-
-1. **Phase 1 — Dual-Lens Discovery *(2 Isolated Fresh Interviews in Parallel)*:**
-   - **Enthusiast / Audience Lens:** Surfaces what makes devotees care, what thrills when done right, what breaks trust when done wrong, and where bold stylization works.
-   - **Master Guild / Specialist Lens:** Surfaces which disciplines belong in the room, what each specialist refuses to compromise on, pass lock order, and stripped-down intermediate checks.
-2. **Phase 2 — Master's Cut (`charter.md`):**
-   - The Master pushes back unsentimentally against both wishlists using real constraints — explicitly recording **Adopted**, **Cut (with blunt rationale)**, **Canon Contradictions**, proposed **Living Canon Deltas**, **Pre-Committed Intent**, and `{ADOPTED_AUDIT_CRITERIA}` in `charter.md`.
-3. **Phase 3 — Grounded Study or Staged Execution (+ Ruthless Backtrack):**
-   - Delegates broad evidence/reference gathering to isolated scouts (keeping search clutter out of the Master) or executes staged passes in locked order, gating each pass with stripped-down checks at real target scale.
-   - **Ruthless Backtrack Rule:** When a downstream pass exposes an upstream structural or causal flaw, discard the flawed pass and backtrack upstream rather than patching over it.
-4. **Phase 4 — Four-Step Epistemic Audit: Extract → Verify → Arbitrate → Protect Before Edit *(No Post-Hoc Excuses)*:**
-   - Splits review by **what each reviewer knows**, returning **observations and defects only (zero verdicts, zero scores, zero recommendations)** while protecting the Master's context window from raw unverified noise:
-     - **Step 4A — Recall-First Extractors (Parallel Isolated L3s):** `roles/blind_critic.md` receives **explicit artifact file paths ONLY** (**NEVER** `charter.md`, canon, or a mixed folder containing audit/plan metadata) and runs **Blind Intent Echo** + start-to-end defect sweep; `roles/connoisseur.md` checks canon, target scale, and pre-committed intent (blocking author code/excuses).
-     - **Step 4B — Ground-Truth Verifier Filter (`roles/verifier.md`, Isolated Read-Only L3, Cross-Model Preferred):** Verifies raw 4A defect claims **and** Blind Intent Echo filler claims directly against primary artifacts, canon, scale, and adopted criteria; discards misreads; merges duplicate/split root causes; and returns a **compact, severity-ranked Verified Defect Ledger** + verified Blind Intent Echo. Read-only critics never write files directly: on hosts that capture subagent stdout to disk, pass file paths; on text-return hosts, L2 forwards raw text verbatim as opaque passthrough into `verifier.md` without arbitrating raw claims.
-     - **Step 4C — Master Arbitration:** Reviews only the verified ledger + Blind Intent Echo (cross-checking against pre-committed intent when present, or surfacing as an open diagnostic in standalone `--review`) and decides `Fix / Defer / Escalate`.
-     - **Step 4D — Targeted Protect Guard & Re-Check (Only When Editing):** Dispatches `roles/protect_guard.md` scoped strictly to the chosen revision surfaces (*what breaks if altered*) before edits, then re-checks materially changed surfaces with fresh critics matching the defect class (and passes the Protect List to `roles/verifier.md` to confirm every guard survived). Continues while material defects converge — rotating to a **fresh 0% Master (`Status: Relay — Gen N`) via self-distilled `Intent.md` every ~3–4 rounds** to avoid compaction rot and sunk-cost tunnel vision, and backtracking or escalating only when stalled.
-5. **Phase 5 — Final-Turn Self-Distilled Handoff (`Intent.md`) → Fresh 0% Next Session:**
-   - Applies to Phase 5 modes (`Full Workshop`, `--study-only`, `--from-intent`, `--distill`; `--discover` stops at `charter.md` and `--review` stops at the Verified Defect Ledger). Never fork a context-heavy session into the next stage.
-   - In its **final turn** while every nuance is live in memory, the Master **self-distills a compact ~70–100 line `Intent.md`** (cross-checked against the Verified Defect Ledger) capturing non-verbal taste, concrete counterexamples (*"why fake versions fail"*), adopted cuts, and open seams. `Status: Verified` is written **only** when Phase 4 audit + verification passed cleanly with no unresolved material blockers (`Status: Relay — Gen N` when rotating to a fresh 0% Gen N+1 Master mid-convergence, `Status: Degraded` if deferred/stalled/limited, `Status: Unaudited Draft` if Phase 4 did not run). The next stage or generation starts in a **fresh 0% context session** via `--from-intent <dir>...` and writes its own stage `charter.md` before Phase 3.
-
 ---
 
-## ⚡ Illustrative Walkthrough: Overhauling a Strategy Campaign Story & Multi-Lens Audit
+## 🎯 When to Use Bottega (and When Not To)
 
-> **Illustrative Scenario:** Overhauling Act 1 of a sci-fi strategy campaign (pure text narrative, zero images) where earlier one-shot drafts felt generic and repeated the same sacrifice beat three times.
-
-| Approach | What Typically Happens | Typical Outcome |
-|---|---|---|
-| **Direct Rewrite Prompt** *(No Discovery, Single Thread)* | Smooths prose while preserving generic clichés, repeating tropes, and accidentally breaking settled world rules | Polished surface prose hiding hollow dilemmas, world-physics contradictions, and unclosed plot threads |
-| **Forked Heavy Research Thread** *(Context Overflow)* | Forking a full study thread triggers auto-compaction right as drafting starts; self-review praises its own draft | Original taste nuances and counterexamples vanish; author rationalizes filler when questioned |
-| **Bottega v0.2** *(Dual Discovery → Master's Cut → Epistemic Audit + Protect List → Self-Distilled `Intent.md`)* | Enthusiast + Narrative Guild interviews establish a unified spine and differentiate character beats; Blind Audience Intent Echo flags filler; Canon Connoisseur catches world-physics leaks; Targeted Protect List guards load-bearing setups during edits; final turn self-distills an ~80-line `Intent.md` for downstream map/dialogue sessions | Cohesive, canon-grounded revision with reduced regressions on load-bearing scenes and a crisp `Intent.md` handoff ready for fresh 0% downstream builds |
-
-<details>
-<summary><strong>📄 Inspect the Minimal Brief &amp; Blind Intent Echo Templates</strong></summary>
-
-<br/>
-
-#### What Enters the Workshop (Template 1 — Minimal Patron Commission)
-```markdown
-### Patron Commission
-- **Subject:** Act 1 campaign story critique and structural overhaul
-- **Core Intent:** Establish one coherent command-dilemma spine and differentiate character tragedies without losing player agency
-- **Mode:** Full Workshop
-- **Target Context & Scale:** 10-mission strategy campaign read in short mission briefings and in-mission radio lines
-- **Immutable Canon:** World physics, faction grammar, and macro setting rules in docs/lore/
-- **Quasi-Canon / Revision Target:** Act 1 campaign narrative and character arcs in docs/story/
-- **Mutable Working Drafts (Not Invariants):** Rough tactical notes and provisional mission layouts in docs/drafts/
-- **Hard Constraints & Output Boundary:** Keep docs/lore/ and Acts 2-3 untouched; save study notes, charter.md, and Intent.md under ../studies/act1_story/
-```
-
-#### What Audits Without Excuses (Pointer Dispatch → `references/roles/blind_critic.md`)
-```text
-Read <bottega-skill-dir>/references/roles/blind_critic.md and follow it strictly.
-Respond in English.
-Artifacts: /abs/path/to/docs/story/01_characters.md, /abs/path/to/docs/story/02_act1.md
-```
-*(L2 never opens `blind_critic.md` into its own context window; Critic A reads its full recall-first instructions directly from disk, and `verifier.md` filters raw claims into a compact Verified Defect Ledger before L2 arbitrates.)*
-
-#### What Hands Off to a Fresh 0% Session (`Intent.md` — Illustrative Excerpt)
-```markdown
-Status: Verified
-
-# Intent Handoff — Act 1 Campaign Story Overhaul
-- **Mode & Target Context:** Full Workshop · 10-mission strategy campaign (briefings + radio lines)
-- **Pre-Committed Intent:** One coherent command-dilemma spine with differentiated character tragedies
-- **Artifacts / References:** docs/story/01_characters.md, docs/story/02_act1.md (verified commit a1b2c3d)
-
-## 1. Non-Verbal Craft Taste & Concrete Counterexamples
-- **Counterexample (fake tragedy):** Repeating the same "heroic hold-the-line sacrifice" three missions in a row numbs players; each loss must stem from a distinct institutional failure.
-
-## 2. Adopted Cuts & Protected Invariants
-- **Cut:** Dropped Act 1 subplot B (flagged as unmotivated filler by Blind Intent Echo).
-- **Protected Invariants:** Keep Mission 2's requisition receipt wording — Act 3's courtroom reveal breaks if altered.
-```
-
-</details>
-
----
-
-## 🎯 When to Run It (and When Not To)
-
-- **Any intent-heavy design, craft, narrative, visual/motion, architecture, or deep audit task** where AI averaging or checklist theater degrades conviction.
-- **Multi-stage workflows where heavy threads suffer context drift** — run `--study-only` (or independent specialist audits) to produce compact verified `Intent.md` handoffs, then launch a fresh 0% build via `--from-intent <dir>...`.
-- **High-stakes revisions where fixing bugs often breaks what already worked** — pair the four-step Epistemic Audit with `roles/protect_guard.md` before editing to guard load-bearing strengths against silent regressions.
-
-Skip Bottega for routine bug fixes, mechanical numeric checks, targeted refactoring, simple lookups, pre-build Go/No-Go counseling (use [Sinopia](https://github.com/Excelsus4/sinopia)), cross-domain divergent brainstorming (use [Sfumato](https://github.com/Excelsus4/sfumato)), multi-stakeholder trade-off arbitration (use [Senato](https://github.com/Excelsus4/senato)), or post-build diff bug auditing (use [Sprezzatura](https://github.com/Excelsus4/sprezzatura)).
+- **Use Bottega** for intent-heavy design, craft, narrative, visual/motion, architecture, or deep multi-lens audit work where AI averaging, checklist theater, or author bias undermines quality.
+- **Use only what you need:** Run the full workshop from discovery to self-distilled handoff, or invoke just the audit lenses (`blind_critic` + `connoisseur` + `verifier`) on an existing work, or study references first and hand off via `Intent.md`.
+- **Skip Bottega** for routine bug fixes, mechanical checks, targeted refactoring, pre-build Go/No-Go counseling ([Sinopia](https://github.com/Excelsus4/sinopia)), cross-domain divergent brainstorming ([Sfumato](https://github.com/Excelsus4/sfumato)), multi-stakeholder arbitration ([Senato](https://github.com/Excelsus4/senato)), or post-build diff bug auditing ([Sprezzatura](https://github.com/Excelsus4/sprezzatura)).
 
 ---
 
 ## 🚀 Installation & Usage (100% Plain-Text Toolkit · Zero Core Dependencies)
 
-Everything Bottega's skill core needs lives under [`skill/bottega/`](./skill/bottega/) as inspectable plain-text files *(optional video-native reference studies and motion audits additionally require a video-capable host or model inspecting intact clips directly — thumbnails or stills are only for screening content or time ranges, never for judging motion, timing, or contact; if direct video input is unavailable, Bottega discloses that limit instead of substituting split frames or stills)*:
-- [`SKILL.md`](./skill/bottega/SKILL.md) — **compact L2 invariants manual**: L2 Context Shielding, dynamic preset discovery, full + atomic modes (`--discover`, `--review`, `--distill`, `--study-only`, `--from-intent`), status state machine, and cross-host isolation matrix
-- [`references/master_templates.md`](./skill/bottega/references/master_templates.md) — **L2-only formats** (`Template 1` Patron Commission, `Template 2` Master's Cut `charter.md`, `Template 3` Self-Distilled `Intent.md`, `Template 4` User Delivery Report)
-- [`references/roles/`](./skill/bottega/references/roles/) — **8 standalone L3 role presets** discovered dynamically and dispatched by pointer so their instructions never pollute L2: `enthusiast.md`, `guild.md`, `scout.md`, `blind_critic.md`, `connoisseur.md`, `verifier.md`, `protect_guard.md`, and `role_forger.md` (custom role generator; reminds the user to consider an upstream PR after 3–4 successful field runs without embedding meta-notes in the card)
-
-Install directly inside **Claude Code** via the plugin manifest, or run the local installer from a checkout:
+Everything Bottega needs lives under [`skill/bottega/`](./skill/bottega/) as inspectable plain-text Markdown *(optional native video studies and motion audits additionally require a video-capable model/host inspecting intact clips directly; if unavailable, Bottega discloses that limit instead of faking motion review with split frames)*:
+- [`SKILL.md`](./skill/bottega/SKILL.md) — **pure L2 philosophy & invariants** (zero rigid templates, zero arbitrary caps)
+- [`references/roles/`](./skill/bottega/references/roles/) — **8 standalone L3 role cards** dispatched by path so their instructions never pollute L2: `enthusiast.md`, `guild.md`, `scout.md`, `blind_critic.md`, `connoisseur.md`, `verifier.md`, `protect_guard.md`, and `role_forger.md`
 
 ```bash
 # Claude Code (one-step marketplace install, v2.1.275+)
@@ -182,10 +96,10 @@ powershell -ExecutionPolicy Bypass -File tools\install.ps1 -Target all
 <details>
 <summary>Manual copy alternative (no installer script)</summary>
 
-Run from the repository root (guarding source completeness before replacing an existing `bottega` folder — prefer `tools/install.sh` / `tools/install.ps1` for atomic swap and unrelated-command checks):
+Run from the repository root (prefer `tools/install.sh` / `tools/install.ps1` for atomic swap and unrelated-command checks):
 
 ```bash
-for f in LICENSE skill/bottega/SKILL.md skill/bottega/references/master_templates.md skill/bottega/references/roles/blind_critic.md commands/bottega.md commands/btg.md; do
+for f in LICENSE skill/bottega/SKILL.md skill/bottega/references/roles/blind_critic.md commands/bottega.md commands/btg.md; do
   test -f "$f" || { echo "Run from a complete bottega repo root (missing $f)"; exit 1; }
 done
 
@@ -203,41 +117,17 @@ mkdir -p ~/.codex/skills
 rm -rf ~/.codex/skills/bottega && cp -r skill/bottega ~/.codex/skills/bottega && cp LICENSE ~/.codex/skills/bottega/LICENSE
 ```
 
-#### What Hands Off to a Fresh 0% Session (`Intent.md` — Illustrative Excerpt)
-```markdown
-Status: Verified
-
-# Intent Handoff — Act 1 Campaign Story Overhaul
-- **Mode & Target Context:** Full Workshop · 10-mission strategy campaign (briefings + radio lines)
-- **Pre-Committed Intent:** One coherent command-dilemma spine with differentiated character tragedies
-- **Artifacts / References:** docs/story/01_characters.md, docs/story/02_act1.md (verified commit a1b2c3d)
-
-## 1. Non-Verbal Craft Taste & Concrete Counterexamples
-- **Counterexample (fake tragedy):** Repeating the same "heroic hold-the-line sacrifice" three missions in a row numbs players; each loss must stem from a distinct institutional failure.
-
-## 2. Adopted Cuts & Protected Invariants
-- **Cut:** Dropped Act 1 subplot B (flagged as unmotivated filler by Blind Intent Echo).
-- **Protected Invariants:** Keep Mission 2's requisition receipt wording — Act 3's courtroom reveal breaks if altered.
-```
-
 </details>
 
-### Usage & Cross-Agent Isolation
+### Usage Examples
 
-Open your coding agent in your target workspace and invoke Bottega explicitly:
+Open your coding agent in your target workspace and state your intent naturally:
 
 ```text
-/bottega --review docs/story/01_characters.md docs/story/02_act1.md -- canon: docs/lore/ ; intent: coherent command-dilemma spine
-/btg --study-only Audit Act 1 strategy maps against docs/lore/; save verified Intent.md and charter.md under ../studies/act1_audit/
-/btg --from-intent ../studies/world/ ../studies/gameplay/ Rebuild the Stage 1 layout in a fresh 0% session
-/btg --distill ../studies/current_stage/ Self-distill Intent.md (Verified only after clean Phase 4; else Degraded or Unaudited Draft)
+/bottega Run a read-only Bottega review on docs/story/01_characters.md and docs/story/02_act1.md against docs/lore/
+/btg Study real references and commercial RTS campaign scales for Op 1-03, then distill Intent.md under ../studies/op103/ without editing repo files
+/btg Continue from ../studies/op103/Intent.md in a fresh session and build the low-detail rough inside the target engine first
 ```
-
-| Host | Invocation | Clean Subagent Isolation (Discovery, Scouts, Critics) | Cross-Stage Handoff (No Heavy Forking) |
-|---|---|---|---|
-| **Claude Code** | `/bottega` or `/btg` | Fresh non-fork `Agent` subagents in parallel (`subagent_type: "fork"` forbidden for discovery & critics; disclose single-family review unless an external cross-model tool is configured) | Self-distill `Intent.md` + `charter.md` on disk -> fresh 0% session via `--from-intent <dir>...` |
-| **Antigravity (`agy`)** | `/bottega` *(plugin or skill)* | Parallel `invoke_subagent` (fresh context; read-only for interviews/critics) or host cross-provider delegation when available | Self-distill `Intent.md` + `charter.md` on disk -> fresh 0% session (avoid forking context-heavy threads) |
-| **Codex CLI** | `bottega` skill | Interviews/critics: dedicated `mktemp -d` `<unique-temp-subdir>` with `codex exec --skip-git-repo-check -C <unique-temp-subdir> -s read-only --ephemeral` and absolute paths (delete only `<unique-temp-subdir>` after); scouts scoped strictly to `{OUTPUT_DIRECTORY}` | Self-distill `Intent.md` + `charter.md` on disk -> fresh 0% session via `--from-intent <dir>...` |
 
 ### Local Verification (Development)
 
@@ -251,14 +141,14 @@ python3 -m unittest tools/test_tools.py -v
 
 ## 🧩 Companion Tools & Design Lineage
 
-Bottega joins the **Renaissance Craft Suite** of zero-dependency agent skills — each applying strict context boundaries to a distinct stage of building:
+Bottega joins the **Renaissance Craft Suite** of zero-dependency agent skills — each applying clean context boundaries to a distinct stage of building:
 
 | Tool | Stage | Isolation Axis | Focus |
 |---|---|---|---|
 | **[Sinopia](https://github.com/Excelsus4/sinopia)** (`/snp`) | **Pre-build** | Vertical *(register isolation)* | Plain-language intake + isolated senior review of a refined brief |
 | **[Sfumato](https://github.com/Excelsus4/sfumato)** (`/sfm`) | **Divergence** | Horizontal *(domain isolation)* | Dual-track cross-domain ideation breaking LLM homogenization |
 | **[Senato](https://github.com/Excelsus4/senato)** (`/snt`) | **Arbitration** | Stakeholder *(evidence isolation)* | Multi-seat trade-off deliberation with asymmetric evidence & preserved dissent |
-| **Bottega** (`/btg`, *this repo*) | **Delegation & Craft** | Workshop *(discovery, critic & stage isolation)* | Intent-preserving delegation: dual discovery, director cut, epistemic audit + Protect List, self-distilled `Intent.md` handoff |
+| **Bottega** (`/btg`, *this repo*) | **Delegation & Craft** | Workshop *(discovery, critic & stage isolation)* | Intent-preserving delegation: dual discovery, active-tool epistemic audit + Protect List, self-distilled `Intent.md` handoff |
 | **[Sprezzatura](https://github.com/Excelsus4/sprezzatura)** (`/spz`) | **Post-build QA** | Cluster *(evidence isolation)* | Read-only fault-cluster audit catching bugs that pass local tests |
 
 Licensed under the [MIT License](./LICENSE). All Renaissance workshop artworks above are Public Domain via Wikimedia Commons.

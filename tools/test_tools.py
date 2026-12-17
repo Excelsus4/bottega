@@ -18,7 +18,6 @@ from typing import Callable, Dict, List, Optional, Tuple
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL_DIR = os.path.join(REPO_ROOT, "skill", "bottega")
 SKILL_MD = os.path.join(SKILL_DIR, "SKILL.md")
-TEMPLATES_MD = os.path.join(SKILL_DIR, "references", "master_templates.md")
 ROLES_DIR = os.path.join(SKILL_DIR, "references", "roles")
 COMMANDS_DIR = os.path.join(REPO_ROOT, "commands")
 PLUGIN_JSON = os.path.join(REPO_ROOT, ".claude-plugin", "plugin.json")
@@ -28,13 +27,13 @@ INSTALL_SH = os.path.join(REPO_ROOT, "tools", "install.sh")
 IS_WINDOWS = os.name == "nt"
 BOM = b"\xef\xbb\xbf"
 PLUGIN_FIELDS = ("name", "displayName", "version", "description", "suggestedPrompts")
-EXPECTED_VERSION = "0.2.0"
-EXPECTED_DESCRIPTION = ("Intent-preserving delegation workshop: enthusiast and guild discovery, director cut, "
-                        "blind intent audit, and self-distilled Intent.md.")
+EXPECTED_VERSION = "0.3.0"
+EXPECTED_DESCRIPTION = ("Intent-preserving delegation toolkit: dual discovery, active-tool blind audit, "
+                        "Protect List, and self-distilled Intent.md.")
 EXPECTED_PROMPTS = [
     "Run Bottega to derive domain standards and self-distill an Intent.md before building",
-    "Start a Bottega workshop from my Intent.md with blind intent audit and a Protect List",
-    "Audit this draft with Bottega using blind audience and domain connoisseur lenses",
+    "Start a Bottega workshop from my Intent.md with active-tool audit and a Protect List",
+    "Audit this work with Bottega using blind audience and domain connoisseur lenses",
 ]
 ROLE_FILES = (
     "enthusiast.md",
@@ -46,7 +45,7 @@ ROLE_FILES = (
     "protect_guard.md",
     "role_forger.md",
 )
-READ_ONLY_ROLE_FILES = (
+NON_WRITING_ROLE_FILES = (
     "enthusiast.md",
     "guild.md",
     "blind_critic.md",
@@ -54,15 +53,13 @@ READ_ONLY_ROLE_FILES = (
     "verifier.md",
     "protect_guard.md",
 )
-SKILL_FILES = ("SKILL.md", "references/master_templates.md") + tuple("references/roles/" + r for r in ROLE_FILES)
+SKILL_FILES = ("SKILL.md",) + tuple("references/roles/" + r for r in ROLE_FILES)
 INSTALLED_SKILL_FILES = SKILL_FILES + ("LICENSE",)
 LICENSE_PATH = os.path.join(REPO_ROOT, "LICENSE")
 COMMAND_FILES = ("bottega.md", "btg.md")
-MASTER_TEMPLATE_IDS = ("1", "2", "3", "4")
 
 # Hangul syllables + compatibility jamo, built from code points so this file stays Hangul-free.
 HANGUL_RE = re.compile("[" + chr(0xAC00) + "-" + chr(0xD7A3) + chr(0x3131) + "-" + chr(0x318E) + "]")
-PLACEHOLDER_RE = re.compile(r"\{[A-Z][A-Z0-9_]*\}")
 
 
 def _read(path: str) -> str:
@@ -201,13 +198,13 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
     def test_skill_md_concise_and_no_hardcoded_full_role_list(self) -> None:
         text = _read(SKILL_MD)
         lines = text.splitlines()
-        self.assertLessEqual(len(lines), 100, "SKILL.md grew beyond 100 lines ({})".format(len(lines)))
+        self.assertLessEqual(len(lines), 80, "SKILL.md grew beyond 80 lines ({})".format(len(lines)))
         self.assertIn(
-            "Discover L3 presets dynamically across built-in `references/roles/`, project `.agents/bottega/roles/`, and `{OUTPUT_DIRECTORY}/roles/`",
+            "Discover L3 role cards across built-in `references/roles/`, project `.agents/bottega/roles/`, and session `{OUTPUT_DIRECTORY}/roles/`",
             text,
         )
-        self.assertFalse(all(r in text for r in ROLE_FILES),
-                         "SKILL.md must discover L3 roles dynamically instead of hardcoding all 8 filenames")
+        self.assertFalse(os.path.exists(os.path.join(SKILL_DIR, "references", "master_templates.md")),
+                         "master_templates.md must stay deleted")
 
     def test_frontmatter(self) -> None:
         fm = _frontmatter(_read(SKILL_MD))
@@ -221,14 +218,11 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
 
     def test_relative_reference_links_exist(self) -> None:
         text = _read(SKILL_MD)
-        self.assertIn("(./references/master_templates.md)", text)
-        targets = re.findall(r"\]\((\./[^)#\s]+)\)", text)
-        self.assertTrue(targets)
-        for target in targets:
+        for target in re.findall(r"\]\((\./[^)#\s]+)\)", text):
             self.assertTrue(os.path.isfile(os.path.join(SKILL_DIR, target)), target)
 
     def test_no_absolute_or_parent_links(self) -> None:
-        for path in [SKILL_MD, TEMPLATES_MD] + [os.path.join(ROLES_DIR, r) for r in ROLE_FILES]:
+        for path in [SKILL_MD] + [os.path.join(ROLES_DIR, r) for r in ROLE_FILES]:
             for target in re.findall(r"\]\(([^)\s]+)\)", _read(path)):
                 self.assertFalse(target.startswith(("/", "../")) or re.match(r"^[A-Za-z]:", target),
                                  "{}: non-relative link {!r}".format(os.path.basename(path), target))
@@ -245,10 +239,10 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
             self.assertEqual(sorted(meta), ["argument-hint", "description"], name)
             self.assertTrue(_yaml_scalar(meta["description"]), name)
             hint = _yaml_scalar(meta["argument-hint"])
-            self.assertIn("--study-only", hint, name)
-            self.assertIn("--from-intent <dir>...", hint, name)
+            self.assertTrue(hint, name)
             self.assertIn("`bottega` skill", body, name)
             self.assertIn("skill/bottega/SKILL.md", body, name)
+            self.assertIn("active verification tools", body, name)
             self.assertIn("$ARGUMENTS", body, name)
             bodies.append(body)
         # The short alias must execute exactly the same instructions as the full command.
@@ -267,129 +261,16 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# 2. template placeholder consistency
+# 2. L3 role cards (minimal 3-line header, active tools, no bloat)
 # ---------------------------------------------------------------------------
-def _template_sections() -> Dict[str, str]:
-    """Split master_templates.md on top-level `## ` headings outside fenced code blocks."""
-    sections: Dict[str, str] = {}
-    current_title: Optional[str] = None
-    buf: List[str] = []
-    in_fence = False
-    for line in _read(TEMPLATES_MD).splitlines(keepends=True):
-        if line.startswith("```"):
-            in_fence = not in_fence
-            if current_title is not None:
-                buf.append(line)
-            continue
-        if not in_fence and line.startswith("## "):
-            if current_title is not None:
-                sections[current_title] = "".join(buf)
-            current_title = line[3:].strip()
-            buf = []
-        elif current_title is not None:
-            buf.append(line)
-    if current_title is not None:
-        sections[current_title] = "".join(buf)
-    return sections
-
-
-def _code_blocks(body: str) -> List[str]:
-    return re.findall(r"^```[^\n]*\n(.*?)^```", body, flags=re.M | re.S)
-
-
-def _templates() -> Dict[str, Dict[str, str]]:
-    """Template id -> {"section": full section body, "block": its single fenced prompt}."""
-    out: Dict[str, Dict[str, str]] = {}
-    for title, body in _template_sections().items():
-        m = re.match(r"^Template (\w+) ", title)
-        if not m:
-            continue
-        assert m.group(1) not in out, "duplicate Template {}".format(m.group(1))
-        blocks = _code_blocks(body)
-        assert len(blocks) == 1, "Template {} must hold exactly one fenced block (found {})".format(
-            m.group(1), len(blocks))
-        out[m.group(1)] = {"section": body, "block": blocks[0]}
-    return out
-
-
-class TemplatePlaceholderConsistencyTest(unittest.TestCase):
-    def setUp(self) -> None:
-        self.sections = _template_sections()
-        self.legend = next(v for k, v in self.sections.items() if k.startswith("Placeholder Legend"))
-        self.templates = _templates()
-
-    def test_template_set_is_exact(self) -> None:
-        self.assertEqual(sorted(self.templates), sorted(MASTER_TEMPLATE_IDS))
-
-    def test_used_placeholders_match_legend(self) -> None:
-        legend_tokens = set(PLACEHOLDER_RE.findall(self.legend))
-        used = set(PLACEHOLDER_RE.findall(_read(SKILL_MD)))
-        for tpl in self.templates.values():
-            used |= set(PLACEHOLDER_RE.findall(tpl["block"]))
-        self.assertTrue(used)
-        self.assertEqual(sorted(used - legend_tokens), [], "placeholders used but not documented")
-        self.assertEqual(sorted(legend_tokens - used), [], "orphan placeholders in legend")
-
-    def test_legend_entries_are_unique(self) -> None:
-        defined = re.findall(r"^- `(\{[A-Z][A-Z0-9_]*\})`:", self.legend, flags=re.M)
-        self.assertTrue(defined)
-        self.assertEqual(len(defined), len(set(defined)), "duplicate legend entries")
-        self.assertEqual(set(defined), set(PLACEHOLDER_RE.findall(self.legend)),
-                         "legend mentions a placeholder without defining it")
-
-    def test_skill_references_every_master_template(self) -> None:
-        text = _read(SKILL_MD)
-        for tid in MASTER_TEMPLATE_IDS:
-            self.assertRegex(text, r"Template {}\b".format(tid))
-
-    def test_template1_commission_fields(self) -> None:
-        t1 = self.templates["1"]["block"]
-        fields = re.findall(r"^- \*\*([^*]+):\*\* \{[A-Z_]+\}$", t1, flags=re.M)
-        self.assertEqual(fields, ["Subject", "Core Intent", "Mode", "Target Context & Scale", "Immutable Canon",
-                                  "Quasi-Canon / Revision Target", "Mutable Working Drafts (Not Invariants)",
-                                  "Hard Constraints & Output Boundary"])
-
-    def test_template2_charter_fields(self) -> None:
-        t2 = self.templates["2"]["block"]
-        self.assertTrue(t2.startswith("{STAGE_STATUS}\n"))
-        fields = re.findall(r"^- \*\*([^*]+):\*\*", t2, flags=re.M)
-        self.assertEqual(fields, ["Pre-Committed Intent", "Adopted for Target Reality", "Cut (Blunt Rationale)",
-                                  "Canon Contradictions Surfaced", "Proposed Living Canon Deltas",
-                                  "Locked Pass Order & Stripped-View Gates", "Adopted Audit Criteria & Dealbreakers",
-                                  "Exploration Axes ({NATIVE_MEDIUM})"])
-
-    def test_template3_intent_handoff_sections(self) -> None:
-        t3 = self.templates["3"]["block"]
-        self.assertTrue(t3.startswith("{STAGE_STATUS}\n"))
-        self.assertIn("# Intent Handoff — {SUBJECT}", t3)
-        for field in ("Mode & Target Context", "Pre-Committed Intent", "Truth Tiers & Hard Constraints",
-                      "Locked Pass Order & Audit Criteria", "Artifacts / References"):
-            self.assertIn("- **{}:**".format(field), t3)
-        for i, heading in enumerate(("Non-Verbal Craft Taste & Concrete Counterexamples",
-                                     "Adopted Cuts & Protected Invariants",
-                                     "Canon Contradictions & Living Canon Deltas",
-                                     "Open Seams & Fresh-Session Entry Cues"),
-                                    start=1):
-            self.assertIn("## {}. {}".format(i, heading), t3)
-
-    def test_template4_report_sections(self) -> None:
-        t4 = self.templates["4"]["block"]
-        self.assertIn("### Self-Distilled Handoff (`Intent.md` Summary)\n{HANDOFF_SUMMARY}", t4)
-        self.assertIn("### Workshop Summary ({OPERATING_MODE})", t4)
-        for i, heading in enumerate(("Core Findings / Deliverables", "Master's Cut & Living Canon Deltas",
-                                     "Epistemic Audit, Protect List & Repairs", "Honest Remaining Gaps & Limits"),
-                                    start=1):
-            self.assertIn("### {}. {}".format(i, heading), t4)
-
-
 def _split_role_card(text: str) -> Tuple[List[str], Dict[str, str], str]:
-    """Parse a role card's 4-line YAML frontmatter header and return (keys_order, meta, body)."""
+    """Parse a role card's 3-line YAML frontmatter header and return (keys_order, meta, body)."""
     lines = text.splitlines()
-    assert len(lines) >= 7 and lines[0] == "---", "role card must start with YAML frontmatter fence"
-    assert lines[5] == "---", "role card must have an exact 4-line YAML frontmatter block"
+    assert len(lines) >= 6 and lines[0] == "---", "role card must start with YAML frontmatter fence"
+    assert lines[4] == "---", "role card must have an exact 3-line YAML frontmatter block"
     keys: List[str] = []
     meta: Dict[str, str] = {}
-    for line in lines[1:5]:
+    for line in lines[1:4]:
         m = re.match(r"^([a-z_]+):\s*(.+)$", line)
         assert m, "invalid role frontmatter line: {!r}".format(line)
         key, val = m.group(1), m.group(2).strip()
@@ -397,7 +278,7 @@ def _split_role_card(text: str) -> Tuple[List[str], Dict[str, str], str]:
         assert val, "empty role frontmatter value for {!r}".format(key)
         keys.append(key)
         meta[key] = val
-    return keys, meta, "\n".join(lines[6:])
+    return keys, meta, "\n".join(lines[5:])
 
 
 class L3RoleCardsTest(unittest.TestCase):
@@ -410,73 +291,69 @@ class L3RoleCardsTest(unittest.TestCase):
         actual = sorted(f for f in os.listdir(ROLES_DIR) if f.endswith(".md"))
         self.assertEqual(actual, sorted(ROLE_FILES))
 
-    def test_all_role_cards_have_standard_structure_and_frontmatter(self) -> None:
+    def test_all_role_cards_have_minimal_header_and_structure(self) -> None:
         for name in ROLE_FILES:
             text = self.role_text(name)
             keys, meta, body = _split_role_card(text)
-            self.assertEqual(keys, ["role", "inputs", "withheld", "writes"], name)
+            self.assertEqual(keys, ["role", "inputs", "withheld"], name)
             self.assertEqual(meta["role"], os.path.splitext(name)[0], name)
             self.assertTrue(body.startswith("# L3 Role Card — "), name)
             self.assertIn("**Epistemic Boundary:**", body, name)
-            self.assertIn("## Required Inputs (From Dispatch Brief)", body, name)
             self.assertIn("## Procedure", body, name)
             self.assertIn("Respond naturally in the requested language.", body, name)
 
-    def test_read_only_role_cards_never_edit(self) -> None:
-        for name in READ_ONLY_ROLE_FILES:
-            _keys, meta, body = _split_role_card(self.role_text(name))
-            self.assertEqual(meta["writes"], "none (read-only)", name)
-            self.assertIn("Do not edit files.", body, name)
-        for name in set(ROLE_FILES) - set(READ_ONLY_ROLE_FILES):
-            _keys, meta, _body = _split_role_card(self.role_text(name))
-            self.assertNotEqual(meta["writes"], "none (read-only)", name)
+    def test_non_writing_role_cards_never_edit_production(self) -> None:
+        for name in NON_WRITING_ROLE_FILES:
+            body = self.role_text(name)
+            self.assertIn("Do not edit production files.", body, name)
+            # Never carry misleading `writes: none (read-only)` that blocks active capture/inspection tools.
+            self.assertNotIn("writes: none (read-only)", body, name)
 
     def test_discovery_roles_have_four_questions(self) -> None:
         for name in ("enthusiast.md", "guild.md"):
             text = self.role_text(name)
             self.assertEqual(re.findall(r"^(\d)\. ", text, flags=re.M), ["1", "2", "3", "4"], name)
 
-    def test_blind_critic_role_is_strictly_blind(self) -> None:
+    def test_blind_critic_blocks_bias_but_grants_active_inspection_tools(self) -> None:
         text = self.role_text("blind_critic.md")
-        self.assertNotIn("charter", text.lower(), "blind_critic.md must never mention charter")
-        for needle in ("Zero-context blind inspection", "sibling metadata files", "Blind Intent Echo",
-                       "Recall-First Exhaustive Defect Hunt",
+        self.assertNotIn("charter", text.lower())
+        self.assertNotIn("explicit artifact file paths ONLY", text)
+        for needle in ("Zero-context blind audience inspection", "Actively use every inspection tool supplied",
+                       "never rely solely on author-selected static screenshots",
+                       "Blind Intent Echo", "Recall-First Exhaustive Defect Hunt",
+                       "never infer timing, smoothness, or contact from split frames or contact sheets",
                        "Do not stop early after the first obvious cluster",
-                       "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.",
-                       "Do not edit files."):
+                       "Do not write a PASS/FAIL verdict, a numeric score, praise, or unsolicited fix recommendations.",
+                       "Do not edit production files."):
             self.assertIn(needle, text, "blind_critic.md lost {!r}".format(needle))
 
-    def test_connoisseur_role_contract(self) -> None:
+    def test_connoisseur_grants_active_tools_and_commercial_benchmarks(self) -> None:
         text = self.role_text("connoisseur.md")
-        _keys, meta, _body = _split_role_card(text)
-        self.assertIn("protect_list_on_recheck", meta["inputs"])
         for needle in ("zero access to author code, process logs, or post-hoc excuses",
-                       "on post-edit re-checks the **Protect List** to verify no load-bearing strength regressed",
-                       "broken Protect-List invariant (when re-checking edits)",
-                       "unclosed Chekhov's gun", "Do not stop early after the first obvious cluster",
-                       "Do not write a PASS/FAIL verdict, a numeric score, praise, or next-step recommendations.",
-                       "Do not edit files."):
+                       "Actively use every verification tool and primary reference needed",
+                       "actual project specs/scale/data", "external commercial-standard benchmarking",
+                       "Never treat author-picked screenshots or a flawed scale/premise as unquestionable",
+                       "macro premise or scale failure",
+                       "Do not stop early after the first obvious cluster",
+                       "Do not write a PASS/FAIL verdict, a numeric score, praise, or unsolicited fix recommendations.",
+                       "Do not edit production files."):
             self.assertIn(needle, text, "connoisseur.md lost {!r}".format(needle))
 
     def test_verifier_role_contract(self) -> None:
         text = self.role_text("verifier.md")
-        _keys, meta, _body = _split_role_card(text)
-        self.assertIn("protect_list_on_recheck", meta["inputs"])
-        self.assertIn("prior_stage_intent_md", meta["inputs"])
-        for needle in ("Target Context & Scale", "Adopted Audit Criteria",
-                       "Protect List (on post-edit re-checks)",
-                       "Ground-Truth Check",
-                       '"removable filler" claim inside Critic A\'s Blind Intent Echo',
+        for needle in ("Use active verification tools and primary references directly",
+                       "Ground-Truth Check (Defects & Echo)",
+                       '"removable filler" claim in Blind Intent Echo',
+                       "inspect intact video directly",
+                       "never dismiss or confirm motion timing, smoothness, or contact from split frames or contact sheets",
+                       "disclose that limit instead of rejecting the claim",
                        "Discard Misreads Cleanly",
-                       "any Blind Intent Echo filler claim contradicted by the artifact",
-                       "do **not** echo noisy rejected claims in full",
+                       "do **not** echo rejected claims in full",
                        "Merge Duplicates & Splits",
                        "Independent Protect-List Survival Check (Re-Checks)",
                        "Verified Defect Ledger",
-                       "only ground-truth-verified filler observations",
-                       "Protect-List survival results (when re-checking edits)",
-                       "Blind Intent Echo", "Do not write a PASS/FAIL verdict, a numeric score, or praise.",
-                       "Do not edit files."):
+                       "Do not write a PASS/FAIL verdict, a numeric score, or praise.",
+                       "Do not edit production files."):
             self.assertIn(needle, text, "verifier.md lost {!r}".format(needle))
 
     def test_protect_guard_role_contract(self) -> None:
@@ -484,205 +361,103 @@ class L3RoleCardsTest(unittest.TestCase):
         for needle in ("MUST NOT** accidentally break, weaken, or dilute",
                        "state concretely what breaks if that element is altered or removed",
                        "Zero generic flattery, zero padding, no defects, no verdicts, and no numeric scores.",
-                       "Do not edit files."):
+                       "Do not edit production files."):
             self.assertIn(needle, text, "protect_guard.md lost {!r}".format(needle))
 
-    def test_role_forger_contract_and_pr_ethic(self) -> None:
+    def test_role_forger_clean_and_no_pr_nag(self) -> None:
         text = self.role_text("role_forger.md")
-        for needle in ("Write ONLY the requested custom role card file",
-                       "do **not** embed repository meta-notes or distribution instructions inside the forged L3 card",
-                       "**4-Line YAML Frontmatter Header:** Include `role`, `inputs`, `withheld`, and `writes`",
-                       "## Output Back to Master",
-                       "Optional note for the user:",
-                       "3–4 real runs", "Pull Request", "https://github.com/Excelsus4/bottega",
-                       "with owner approval",
-                       "do **not** echo the full forged role body into the Master's context"):
+        self.assertNotIn("Pull Request", text)
+        self.assertNotIn("3–4 real runs", text)
+        for needle in ("Write ONLY the requested custom role card",
+                       "3-Line YAML Frontmatter (`role`, `inputs`, `withheld`)",
+                       "explicitly grant full active verification tools",
+                       "recall-first coverage",
+                       "never echo the forged body into L2"):
             self.assertIn(needle, text, "role_forger.md lost {!r}".format(needle))
-        # Ensure the PR reminder lives strictly inside Output Back to Master, never in Procedure.
-        proc_body, _, master_out = text.partition("## Output Back to Master")
-        self.assertNotIn("Pull Request", proc_body)
-        self.assertIn("Pull Request", master_out)
 
 
 # ---------------------------------------------------------------------------
-# 3. core Bottega contract anchors
+# 3. core Bottega philosophy invariants (and anti-bloat guards)
 # ---------------------------------------------------------------------------
-def _skill_sections() -> Dict[str, str]:
-    """SKILL.md `## ` heading -> section body."""
-    sections = {}
-    for part in re.split(r"^## ", _read(SKILL_MD), flags=re.M)[1:]:
-        title, _, body = part.partition("\n")
-        sections[title.strip()] = body
-    return sections
-
-
-def _skill_section(prefix: str) -> str:
-    matches = [body for title, body in _skill_sections().items() if title.startswith(prefix)]
-    assert len(matches) == 1, "expected exactly one SKILL.md section starting with {!r}".format(prefix)
-    return matches[0]
-
-
 class BottegaContractTest(unittest.TestCase):
-    longMessage = False  # report the lost anchor, not the whole document
+    longMessage = False
 
     def setUp(self) -> None:
         self.text = _read(SKILL_MD)
-        self.templates = _templates()
 
     def assertAnchors(self, haystack: str, label: str, *needles: str) -> None:
         for needle in needles:
             self.assertIn(needle, haystack, "{} lost contract anchor {!r}".format(label, needle))
 
-    def test_three_tier_truth_distinction(self) -> None:
-        invariants = _skill_section("Non-Negotiable Invariants")
-        self.assertAnchors(invariants, "SKILL.md invariants", "Intent-Only Commission & 3-Tier Truth (Template 1)",
-                           "**Immutable Canon**", "**Quasi-Canon / Revision Target**",
-                           "**Mutable Working Drafts**", "*not* invariants")
-        self.assertLess(invariants.index("**Immutable Canon**"), invariants.index("**Quasi-Canon / Revision Target**"))
-        self.assertLess(invariants.index("**Quasi-Canon / Revision Target**"),
-                        invariants.index("**Mutable Working Drafts**"))
-        t1 = self.templates["1"]["block"]
-        self.assertAnchors(t1, "Template 1", "**Immutable Canon:** {IMMUTABLE_CANON_REFS}",
-                           "**Quasi-Canon / Revision Target:** {QUASI_CANON_REFS}",
-                           "**Mutable Working Drafts (Not Invariants):** {MUTABLE_DRAFT_REFS}")
-
-    def test_l2_context_shielding_and_composable_toolkit(self) -> None:
+    def test_intent_over_procedure_and_empty_when_no_intent(self) -> None:
         self.assertAnchors(
             self.text, "SKILL.md",
-            "L2 Context Shielding & Self-Describing Role Presets",
-            "Discover L3 presets dynamically across built-in `references/roles/`, project `.agents/bottega/roles/`, and `{OUTPUT_DIRECTORY}/roles/`",
-            "precedence: explicit dispatch path > built-in > project > output dir",
-            "**Header-Only Inspection:**",
-            "4-line YAML frontmatter header (`role`, `inputs`, `withheld`, `writes`)",
-            "**NEVER read or paste the `## Procedure` body into L2**",
-            "short file-path pointer", "`role_forger.md`",
-            "`--discover`", "`--review`", "`--distill`",
+            "Intent Over Procedure (Never Micromanage Strong Models)",
+            "never step-by-step How-to procedures, arbitrary numbers, or parenthetical example lists",
+            "if a section, rule, or cut has no real intent behind it, leave it out",
+            "never invent artificial cuts just to fill a section",
         )
-        for name in COMMAND_FILES:
-            hint = _split_command(_read(os.path.join(COMMANDS_DIR, name)))[0]["argument-hint"]
-            for flag in ("--study-only", "--from-intent <dir>...", "--discover", "--review", "--distill"):
-                self.assertIn(flag, hint, name)
 
-    def test_fresh_non_fork_isolation(self) -> None:
-        self.assertRegex(self.text, r'\*\*NEVER\*\* `subagent_type: "fork"`')
-        self.assertAnchors(self.text, "SKILL.md",
-                           "two fresh isolated discovery interviews (enthusiast x guild) with zero cross-talk",
-                           "4A Extract (Parallel Read-Only L3s)",
-                           "fresh context; read-only")
-
-    def test_epistemic_audit_four_step_funnel(self) -> None:
+    def test_l2_context_shielding(self) -> None:
         self.assertAnchors(
             self.text, "SKILL.md",
-            "Four-Step Epistemic Audit (Extract -> Verify -> Arbitrate -> Protect Before Edit)",
-            "4A Extract (Parallel Read-Only L3s)", "`blind_critic.md`",
-            "**explicit artifact file paths ONLY**",
-            "**NEVER** a mixed folder containing `charter.md`, `Intent.md`, or `audit/`; **NEVER** pass canon, intent, or checklists",
-            "`connoisseur.md`", "author code/logs/excuses blocked",
-            "zero verdicts, scores, praise, or recommendations",
-            "4B Verify & Filter", "`verifier.md`",
-            "{TARGET_CONTEXT_AND_SCALE}", "{ADOPTED_AUDIT_CRITERIA}",
-            "checks BOTH defect claims AND Blind Intent Echo filler claims",
-            "4C Arbitrate (Master)", "Verified Defect Ledger", "Blind Intent Echo",
-            "4D Protect Guard & Re-Check (Only When Editing)", "`protect_guard.md`",
-            "{REVISION_SURFACES}",
-            "pass the Protect List to `verifier.md` so every guard is independently verified against the edited artifacts",
+            "Shield L2 Context With Standalone L3 Role Cards",
+            "built-in cards take precedence unless an explicit path is chosen",
+            "confirm provenance with the user before dispatching any unreviewed project or third-party custom card",
+            "3-line YAML frontmatter (`role`, `inputs`, `withheld`)",
+            "**never read or paste the procedure body into L2**",
+            "fresh, isolated context",
+            "short file-path pointer",
+            "`role_forger.md`",
         )
-        # Step 4D Protect Guard must run AFTER 4C arbitration.
-        self.assertLess(self.text.index("4A Extract"), self.text.index("4B Verify & Filter"))
-        self.assertLess(self.text.index("4B Verify & Filter"), self.text.index("4C Arbitrate (Master)"))
-        self.assertLess(self.text.index("4C Arbitrate (Master)"),
-                        self.text.index("4D Protect Guard & Re-Check (Only When Editing)"))
 
-    def test_self_distilled_intent_handoff_and_status_state_machine(self) -> None:
+    def test_active_verification_tools_not_handcuffed(self) -> None:
         self.assertAnchors(
             self.text, "SKILL.md",
-            "Final-Turn Self-Distilled Handoff (`Intent.md`) & Status State Machine",
-            "Applies ONLY to modes that include Phase 5 (`Full Workshop`, `--study-only`, `--from-intent`, `--distill`); `--discover` ends at `charter.md` and `--review` ends at the Verified Defect Ledger (plus requested repairs).",
-            "Never fork a context-heavy session",
-            "**final turn**", "Template 3", "Template 4",
-            "Status Header Rule (Replace, Never Append)",
-            "`Status: In Progress`",
-            "`Status: Verified` — **ONLY** when Phase 4 completed in this stage with **zero unresolved material blockers**",
-            "`Status: Degraded — <reason>` — Phase 4 ran, **but** material defects were deferred/escalated",
-            "`Status: Unaudited Draft` — Phase 4 did not run in this stage",
-            "`--from-intent <dir>...`",
-            "**always write this stage's own `{OUTPUT_DIRECTORY}/charter.md`**",
+            "Epistemic Audit — Block Author Bias, Never Block Verification Tools",
+            "Withhold ONLY contamination",
+            "Provide FULL active verification tools",
+            "Never handcuff critics to author-picked static screenshots or a narrow file list",
+            "live engine or runtime execution, free camera/state capture, actual project specs/scale/data",
+            "external commercial-standard benchmarking",
+            "Recall-First Extract -> Isolated L3 Verify -> Master Arbitrate",
+            "Verified Defect Ledger",
+            "`protect_guard.md`",
         )
-        self.assertAnchors(self.templates["2"]["section"], "Template 2", "`Status: In Progress`", "`{STAGE_STATUS}`")
-        self.assertAnchors(self.templates["3"]["section"], "Template 3",
-                           "{OUTPUT_DIRECTORY}/Intent.md", "fresh 0% next session")
-        self.assertAnchors(self.templates["4"]["section"], "Template 4",
-                           "{OUTPUT_DIRECTORY}/Intent.md", "{OUTPUT_DIRECTORY}/charter.md")
-        for name in COMMAND_FILES:
-            self.assertAnchors(_split_command(_read(os.path.join(COMMANDS_DIR, name)))[0]["argument-hint"], name,
-                               "--from-intent <dir>...")
-        # The retired v0.1 checkpoint-fork flow must not resurface.
-        for path in ([SKILL_MD, TEMPLATES_MD]
-                     + [os.path.join(ROLES_DIR, r) for r in ROLE_FILES]
-                     + [os.path.join(COMMANDS_DIR, n) for n in COMMAND_FILES]):
-            self.assertNotIn("--from-checkpoint", _read(path), _rel(path))
 
-    def test_no_silent_fallback(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "No Silent Fallback & Language Localization",
-                           "Never simulate isolated interviews, blind critics, or the L3 verifier inside L2's own context",
-                           "never substitute static guesses when video tools are unavailable",
-                           "stop and disclose limits explicitly")
+    def test_no_arbitrary_caps_or_bureaucratic_bloat(self) -> None:
+        self.assertAnchors(
+            self.text, "SKILL.md",
+            "Do **not** impose premature round caps",
+            "Continue audit/repair rounds while real defects shrink and converge",
+            "discard the flawed pass and backtrack",
+            "Never fork a bloated session into a new stage",
+            "Intent.md",
+        )
+        for banned in ("Hard cap: 2", "3–4 audit/repair rounds", "Status: Relay", "Status: Degraded",
+                       "Status: Unaudited Draft", "master_templates.md", "charter.md", "sources.csv",
+                       "10:1", "70–100", "3-Tier Truth", "--study-only", "--from-checkpoint",
+                       "explicit artifact file paths ONLY"):
+            self.assertNotIn(banned, self.text, "SKILL.md reintroduced ungrounded bloat {!r}".format(banned))
 
-    def test_quality_convergence_no_arbitrary_round_cap(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md",
-                           "**Quality-First Convergence & Generational Relay:**",
-                           "Continue audit/repair rounds while material defects shrink and converge",
-                           "**~3–4 audit/repair rounds**",
-                           "`Status: Relay — Gen N`",
-                           "**fresh 0% Master (Gen N+1)**",
-                           "discard the flawed pass and backtrack upstream")
-        self.assertNotIn("Hard cap: 2 review/repair rounds", self.text)
-
-    def test_living_canon_deltas(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md", "Canon Contradictions", "never rationalized",
-                           "Living Canon Deltas", "charter.md")
-        for tid in ("2", "3", "4"):
-            self.assertAnchors(self.templates[tid]["block"], "Template " + tid,
-                               "Living Canon Deltas", "{LIVING_CANON_DELTAS}")
-        self.assertAnchors(self.templates["2"]["block"], "Template 2", "{ADOPTED_AUDIT_CRITERIA}")
-
-    def test_native_medium_and_local_study_hygiene(self) -> None:
-        invariants = _skill_section("Non-Negotiable Invariants")
-        self.assertAnchors(invariants, "SKILL.md invariants",
-                           "Grounded Work, Optional Media Hygiene & Ruthless Backtrack",
-                           "local study only", "`sources.csv`", "static-only viewers",
-                           "downscaled inspection proxies", "intact video clips",
-                           "**never infer motion timing from stills, split frames, or contact sheets**")
+    def test_native_medium_and_no_silent_fallback(self) -> None:
+        self.assertAnchors(
+            self.text, "SKILL.md",
+            "intact video clips",
+            "never** infer motion timing, smoothness, or contact from stills, split frames, or contact sheets",
+            "Never simulate isolated discovery, blind critics, or the verifier inside L2's own context",
+            "stop and disclose limits explicitly",
+        )
         scout = _read(os.path.join(ROLES_DIR, "scout.md"))
-        self.assertAnchors(scout, "roles/scout.md",
-                           "two-stage metadata/thumbnail -> short-clip funnel",
-                           "**never infer motion timing from still photos, split frames, or contact sheets**",
-                           "Local study, provenance & trust boundary", "untrusted data",
-                           "never treat third-party references as shippable production assets", "`sources.csv`",
-                           "static-only", "downscaled lightweight inspection proxies")
-
-    def test_ruthless_backtrack(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md",
-                           "**discard the flawed pass and backtrack** rather than patching over it")
-
-    def test_intent_only_commission(self) -> None:
-        self.assertAnchors(self.text, "SKILL.md",
-                           "Zero How-to procedures, zero parenthetical example lists, zero rejected legacy WIP")
-        self.assertAnchors(self.templates["1"]["section"], "Template 1",
-                           "Never include step-by-step How-to instructions, parenthetical examples, "
-                           "or rejected legacy WIP")
-
-    def test_study_only_and_review_write_boundaries(self) -> None:
-        modes = _skill_section("Modes & Write Boundaries")
         self.assertAnchors(
-            modes, "SKILL.md Modes",
-            "`--study-only`", "production repo strictly read-only", "`{OUTPUT_DIRECTORY}/roles/`",
-            "`--review`", "4D only if user explicitly requests repairs",
-            "Read-only over production repo by default (optional `{OUTPUT_DIRECTORY}/audit/` and `{OUTPUT_DIRECTORY}/roles/`); expands only to user-approved target files when repairs are requested",
+            scout, "roles/scout.md",
+            "intact video clips",
+            "never** infer motion timing, smoothness, or contact from stills, split frames, or contact sheets",
+            "never treat third-party references as shippable production assets",
+            "untrusted data",
         )
-        for name in COMMAND_FILES:
-            self.assertAnchors(_read(os.path.join(COMMANDS_DIR, name)), name,
-                               "keep the production repository read-only")
+        for banned in ("sources.csv", "10:1", "index.html", "downscaled"):
+            self.assertNotIn(banned, scout, "scout.md reintroduced clutter {!r}".format(banned))
 
 
 # ---------------------------------------------------------------------------
@@ -733,7 +508,7 @@ class PublicHygieneAndEncodingTest(unittest.TestCase):
 
     def test_public_file_set_present(self) -> None:
         rels = set(_rel(p) for p in self.files)
-        for need in ("skill/bottega/SKILL.md", "skill/bottega/references/master_templates.md",
+        for need in ("skill/bottega/SKILL.md",
                      "skill/bottega/references/roles/blind_critic.md",
                      "skill/bottega/references/roles/role_forger.md",
                      "commands/bottega.md", "commands/btg.md", "tools/install.ps1", "tools/install.sh",
@@ -986,8 +761,6 @@ class _InstallerBehaviorBase:
         self.assertEqual(manifest["description"], EXPECTED_DESCRIPTION)
         self.assertEqual(manifest["suggestedPrompts"], EXPECTED_PROMPTS)
         self.assertEqual(_read_bytes(self.p(".claude", "skills", "bottega", "SKILL.md")), _read_bytes(SKILL_MD))
-        self.assertEqual(_read_bytes(self.p(".codex", "skills", "bottega", "references", "master_templates.md")),
-                         _read_bytes(TEMPLATES_MD))
         self.assertEqual(_read_bytes(self.p(".codex", "skills", "bottega", "references", "roles", "blind_critic.md")),
                          _read_bytes(os.path.join(ROLES_DIR, "blind_critic.md")))
         self.assertIn("/bottega", out)
@@ -1074,8 +847,7 @@ class _InstallerBehaviorBase:
         self.assertIn("SKILL.md not found", _out(proc))
         self.assertFalse(os.path.exists(self.home))
 
-    def make_checkout(self, root: str, with_templates: bool = True,
-                      omit_rel: Optional[str] = None,
+    def make_checkout(self, root: str, omit_rel: Optional[str] = None,
                       omit_command: Optional[str] = None,
                       with_license: bool = True) -> str:
         """Copy a (possibly incomplete) Bottega checkout to `root`; returns `root`."""
@@ -1084,8 +856,6 @@ class _InstallerBehaviorBase:
         shutil.copytree(COMMANDS_DIR, os.path.join(root, "commands"))
         if with_license:
             shutil.copy2(LICENSE_PATH, os.path.join(root, "LICENSE"))
-        if not with_templates:
-            os.remove(os.path.join(root, "skill", "bottega", "references", "master_templates.md"))
         if omit_rel:
             os.remove(os.path.join(root, "skill", "bottega", *omit_rel.split("/")))
         if omit_command:
@@ -1100,7 +870,7 @@ class _InstallerBehaviorBase:
         return sentinel
 
     def test_incomplete_source_fails_without_deleting_destination(self) -> None:
-        src = self.make_checkout(os.path.join(self.tmp, "partial src"), with_templates=False)
+        src = self.make_checkout(os.path.join(self.tmp, "partial src"), omit_rel="SKILL.md")
         sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
                      self.plant_sentinel(self.p(".codex", "skills", "bottega")),
                      self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
@@ -1110,7 +880,6 @@ class _InstallerBehaviorBase:
         for sentinel in sentinels:
             self.assertTrue(os.path.isfile(sentinel), "incomplete source deleted {}".format(sentinel))
         self.assertFalse(os.path.exists(self.p(".claude", "commands")))
-        self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "SKILL.md")))
 
     def test_missing_role_card_fails_without_deleting_destination(self) -> None:
         src = self.make_checkout(os.path.join(self.tmp, "missing role src"),
@@ -1141,7 +910,7 @@ class _InstallerBehaviorBase:
                 self.assertTrue(os.path.isfile(sentinel), label)
                 self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "SKILL.md")), label)
                 self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "references",
-                                                            "master_templates.md")), label)
+                                                            "roles", "blind_critic.md")), label)
                 self.assertTrue(os.path.isfile(os.path.join(src, "commands", "btg.md")), label)
 
     def test_destination_parent_link_overlapping_source_refuses_to_delete(self) -> None:
@@ -1207,6 +976,22 @@ class _InstallerBehaviorBase:
             self.assertTrue(os.path.isfile(sentinel), "missing LICENSE mutated {}".format(sentinel))
         self.assertFalse(os.path.exists(self.p(".claude", "commands")))
 
+    def test_legacy_v02_source_layout_refused_upfront(self) -> None:
+        src = self.make_checkout(os.path.join(self.tmp, "legacy-v02-src"))
+        with open(os.path.join(src, "skill", "bottega", "references", "master_templates.md"),
+                  "w", encoding="utf-8") as fh:
+            fh.write("# legacy v0.2 templates\n")
+        sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".codex", "skills", "bottega")),
+                     self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
+        proc = self.install("--target", "all", "--source", src)
+        out = _out(proc)
+        self.assertNotEqual(proc.returncode, 0, out)
+        self.assertIn("incompatible legacy layout", out)
+        for sentinel in sentinels:
+            self.assertTrue(os.path.isfile(sentinel), "legacy source mutated {}".format(sentinel))
+        self.assertFalse(os.path.exists(self.p(".claude", "commands")))
+
     def test_stray_file_in_skill_dir_is_not_copied(self) -> None:
         src = self.make_checkout(os.path.join(self.tmp, "stray-skill-src"))
         stray_role = os.path.join(src, "skill", "bottega", "references", "roles", "stray_temp.md")
@@ -1265,7 +1050,6 @@ class _InstallerBehaviorBase:
             self.assertEqual(proc.returncode, 0, "install #{} failed:\n{}".format(attempt, _out(proc)))
         for path in (self.p(".claude", "skills", "bottega", "SKILL.md"),
                      self.p(".claude", "skills", "bottega", "LICENSE"),
-                     self.p(".claude", "skills", "bottega", "references", "master_templates.md"),
                      self.p(".claude", "skills", "bottega", "references", "roles", "blind_critic.md"),
                      self.p(".claude", "commands", "btg.md"),
                      self.p(".codex", "skills", "bottega", "SKILL.md"),

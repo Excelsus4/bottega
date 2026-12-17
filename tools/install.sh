@@ -25,14 +25,13 @@ unset CDPATH
 # --- product metadata ---
 SKILL_NAME="bottega"
 DISPLAY_NAME="Bottega"
-PLUGIN_VERSION="0.2.0"
-PLUGIN_DESCRIPTION="Intent-preserving delegation workshop: enthusiast and guild discovery, director cut, blind intent audit, and self-distilled Intent.md."
+PLUGIN_VERSION="0.3.0"
+PLUGIN_DESCRIPTION="Intent-preserving delegation toolkit: dual discovery, active-tool blind audit, Protect List, and self-distilled Intent.md."
 PROMPT_1="Run Bottega to derive domain standards and self-distill an Intent.md before building"
-PROMPT_2="Start a Bottega workshop from my Intent.md with blind intent audit and a Protect List"
-PROMPT_3="Audit this draft with Bottega using blind audience and domain connoisseur lenses"
+PROMPT_2="Start a Bottega workshop from my Intent.md with active-tool audit and a Protect List"
+PROMPT_3="Audit this work with Bottega using blind audience and domain connoisseur lenses"
 REQUIRED_SKILL_FILES=(
   "SKILL.md"
-  "references/master_templates.md"
   "references/roles/enthusiast.md"
   "references/roles/guild.md"
   "references/roles/scout.md"
@@ -108,6 +107,10 @@ missing_source_file() {
       return 0
     fi
   done
+  if [ -e "$dir/skill/$SKILL_NAME/references/master_templates.md" ]; then
+    printf 'incompatible legacy layout (references/master_templates.md)\n'
+    return 0
+  fi
   if [ ! -f "$dir/LICENSE" ]; then
     printf 'LICENSE\n'
     return 0
@@ -123,6 +126,7 @@ is_complete_source() {
   for cmd_name in "${COMMAND_FILES[@]}"; do
     [ -f "$1/commands/$cmd_name" ] || return 1
   done
+  [ ! -e "$1/skill/$SKILL_NAME/references/master_templates.md" ] || return 1
   [ -f "$1/LICENSE" ] || return 1
   return 0
 }
@@ -457,7 +461,7 @@ if [ -z "$SOURCE" ]; then
     done
   fi
   if [ -z "$SOURCE" ]; then
-    echo "error: local $DISPLAY_NAME checkout not found (expected skill/$SKILL_NAME/SKILL.md, references/master_templates.md, all role cards, commands/bottega.md, commands/btg.md, and LICENSE next to or above this script)." >&2
+    echo "error: local $DISPLAY_NAME checkout not found (expected skill/$SKILL_NAME/SKILL.md, all role cards, commands/bottega.md, commands/btg.md, and LICENSE next to or above this script)." >&2
     echo "       Clone https://github.com/Excelsus4/bottega and run tools/install.sh from the checkout, or pass --source <repo root>." >&2
     exit 1
   fi
