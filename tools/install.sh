@@ -50,16 +50,19 @@ HOME_DIR="${HOME:-}"
 SOURCE=""
 
 usage() { sed -n '2,21p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; }
-# Fail loudly when a flag lacks its value or receives another flag token.
+is_blank() {
+  [ -z "${1//[[:space:]]/}" ]
+}
+# Fail loudly when a flag lacks its value, is whitespace-only, or receives another flag token.
 need_value() {
-  if [ "$2" -lt 2 ] || [ -z "${3:-}" ] || [ "${3#-}" != "$3" ]; then
+  if [ "$2" -lt 2 ] || is_blank "${3:-}" || [ "${3#-}" != "$3" ]; then
     echo "error: $1 requires a value" >&2
     exit 2
   fi
 }
 
 check_eq_value() {
-  if [ -z "$2" ] || [ "${2#-}" != "$2" ]; then
+  if is_blank "$2" || [ "${2#-}" != "$2" ]; then
     echo "error: $1 requires a value" >&2
     exit 2
   fi
@@ -89,20 +92,23 @@ case "$AGY_MODE" in
   plugin|skill) ;;
   *) echo "error: --agy-mode must be plugin|skill (got '$AGY_MODE')" >&2; exit 2 ;;
 esac
-[ -n "$HOME_DIR" ] || { echo "error: HOME is not set; use --home DIR" >&2; exit 2; }
+if is_blank "$HOME_DIR"; then
+  echo "error: HOME is not set; use --home DIR" >&2
+  exit 2
+fi
 
 log() { printf '%s\n' "$*"; }
 
 missing_source_file() {
   local dir="$1" rel cmd_name
   for rel in "${REQUIRED_SKILL_FILES[@]}"; do
-    if [ ! -f "$dir/skill/$SKILL_NAME/$rel" ]; then
+    if [ ! -f "$dir/skill/$SKILL_NAME/$rel" ] || [ ! -s "$dir/skill/$SKILL_NAME/$rel" ]; then
       printf '%s\n' "$rel"
       return 0
     fi
   done
   for cmd_name in "${COMMAND_FILES[@]}"; do
-    if [ ! -f "$dir/commands/$cmd_name" ]; then
+    if [ ! -f "$dir/commands/$cmd_name" ] || [ ! -s "$dir/commands/$cmd_name" ]; then
       printf 'commands/%s\n' "$cmd_name"
       return 0
     fi
@@ -111,7 +117,7 @@ missing_source_file() {
     printf 'incompatible legacy layout (references/master_templates.md)\n'
     return 0
   fi
-  if [ ! -f "$dir/LICENSE" ]; then
+  if [ ! -f "$dir/LICENSE" ] || [ ! -s "$dir/LICENSE" ]; then
     printf 'LICENSE\n'
     return 0
   fi
@@ -121,13 +127,13 @@ missing_source_file() {
 is_complete_source() {
   local rel cmd_name
   for rel in "${REQUIRED_SKILL_FILES[@]}"; do
-    [ -f "$1/skill/$SKILL_NAME/$rel" ] || return 1
+    { [ -f "$1/skill/$SKILL_NAME/$rel" ] && [ -s "$1/skill/$SKILL_NAME/$rel" ]; } || return 1
   done
   for cmd_name in "${COMMAND_FILES[@]}"; do
-    [ -f "$1/commands/$cmd_name" ] || return 1
+    { [ -f "$1/commands/$cmd_name" ] && [ -s "$1/commands/$cmd_name" ]; } || return 1
   done
   [ ! -e "$1/skill/$SKILL_NAME/references/master_templates.md" ] || return 1
-  [ -f "$1/LICENSE" ] || return 1
+  { [ -f "$1/LICENSE" ] && [ -s "$1/LICENSE" ]; } || return 1
   return 0
 }
 
@@ -268,6 +274,10 @@ assert_safe_skill_dest() {
     exit 1
   fi
   assert_parent_not_file "$dest"
+  if [ -e "$dest" ] && [ ! -d "$dest" ] && [ ! -L "$dest" ]; then
+    echo "error: refusing to overwrite non-directory path: $dest" >&2
+    exit 1
+  fi
 }
 
 remove_tree() {
@@ -286,14 +296,14 @@ stage_copy_skill() {
   mkdir -p "$dest_stage" || return 1
   for rel in "${REQUIRED_SKILL_FILES[@]}"; do
     src="$SOURCE/skill/$SKILL_NAME/$rel"
-    [ -f "$src" ] || { echo "error: missing required skill file: $src" >&2; return 1; }
+    { [ -f "$src" ] && [ -s "$src" ]; } || { echo "error: missing or empty required skill file: $src" >&2; return 1; }
     dst="$dest_stage/$rel"
     dst_dir="$(path_dirname "$dst")" || return 1
     mkdir -p "$dst_dir" || return 1
     cp -f "$src" "$dst" || return 1
     chmod u+w "$dst" || return 1
   done
-  [ -f "$SOURCE/LICENSE" ] || { echo "error: missing required LICENSE file: $SOURCE/LICENSE" >&2; return 1; }
+  { [ -f "$SOURCE/LICENSE" ] && [ -s "$SOURCE/LICENSE" ]; } || { echo "error: missing or empty required LICENSE file: $SOURCE/LICENSE" >&2; return 1; }
   cp -f "$SOURCE/LICENSE" "$dest_stage/LICENSE" || return 1
   chmod u+w "$dest_stage/LICENSE" || return 1
   chmod -R u+w "$dest_stage" || return 1
@@ -407,8 +417,8 @@ validate_all_targets() {
         fi
         for cmd_name in "${COMMAND_FILES[@]}"; do
           cmd_src="$SOURCE/commands/$cmd_name"
-          if [ ! -f "$cmd_src" ]; then
-            echo "error: missing required command file: $cmd_src" >&2
+          if [ ! -f "$cmd_src" ] || [ ! -s "$cmd_src" ]; then
+            echo "error: missing or empty required command file: $cmd_src" >&2
             exit 1
           fi
           cmd_dest="$cmd_dir/$cmd_name"
@@ -501,8 +511,8 @@ for t in $TARGETS; do
       cmd_dir="$HOME_DIR/.claude/commands"
       for cmd_name in "${COMMAND_FILES[@]}"; do
         cmd_src="$SOURCE/commands/$cmd_name"
-        if [ ! -f "$cmd_src" ]; then
-          echo "error: missing required command file: $cmd_src" >&2
+        if [ ! -f "$cmd_src" ] || [ ! -s "$cmd_src" ]; then
+          echo "error: missing or empty required command file: $cmd_src" >&2
           exit 1
         fi
         cmd_dest="$cmd_dir/$cmd_name"

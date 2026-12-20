@@ -54,31 +54,50 @@ $RequiredSkillFiles = @(
 )
 $CommandFileNames = @('bottega.md', 'btg.md')
 
-if (-not $HomeDir) {
+if ($PSBoundParameters.ContainsKey('HomeDir')) {
+    if ([string]::IsNullOrWhiteSpace($HomeDir)) {
+        throw 'HomeDir cannot be empty or whitespace.'
+    }
+}
+else {
     $HomeDir = $env:USERPROFILE
     if (-not $HomeDir) { $HomeDir = $HOME }
 }
-if (-not $HomeDir) { throw 'Cannot determine home directory; pass -HomeDir.' }
+if ([string]::IsNullOrWhiteSpace($HomeDir)) { throw 'Cannot determine home directory; pass -HomeDir.' }
 $HomeDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($HomeDir)
 
+if ($PSBoundParameters.ContainsKey('Source')) {
+    if ([string]::IsNullOrWhiteSpace($Source)) {
+        throw 'Source cannot be empty or whitespace.'
+    }
+    $Source = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Source)
+}
+
 function Write-Step([string]$Message) { Write-Host $Message }
+
+function Test-NonEmptyFile([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+    $resolved = Resolve-CanonicalPath $Path
+    $item = Get-Item -LiteralPath $resolved -Force -ErrorAction SilentlyContinue
+    return ($null -ne $item -and -not $item.PSIsContainer -and $item.Length -gt 0)
+}
 
 function Get-MissingSourceFile([string]$Dir) {
     if (-not $Dir) { return 'SKILL.md' }
     foreach ($rel in $RequiredSkillFiles) {
-        if (-not (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\$rel") -PathType Leaf)) {
+        if (-not (Test-NonEmptyFile (Join-Path $Dir "skill\$SkillName\$rel"))) {
             return $rel
         }
     }
     foreach ($cmdName in $CommandFileNames) {
-        if (-not (Test-Path -LiteralPath (Join-Path $Dir "commands\$cmdName") -PathType Leaf)) {
+        if (-not (Test-NonEmptyFile (Join-Path $Dir "commands\$cmdName"))) {
             return "commands\$cmdName"
         }
     }
     if (Test-Path -LiteralPath (Join-Path $Dir "skill\$SkillName\references\master_templates.md")) {
         return 'incompatible legacy layout (references\master_templates.md)'
     }
-    if (-not (Test-Path -LiteralPath (Join-Path $Dir 'LICENSE') -PathType Leaf)) {
+    if (-not (Test-NonEmptyFile (Join-Path $Dir 'LICENSE'))) {
         return 'LICENSE'
     }
     return $null
@@ -90,7 +109,7 @@ function Test-SkillRoot([string]$Dir) {
 
 function Resolve-CanonicalPath([string]$Path) {
     # Resolve symlinks and junctions on both the path and any existing parent ancestors.
-    $current = [IO.Path]::GetFullPath($Path)
+    $current = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path))
     $maxHops = 40
     for ($hop = 0; $hop -lt $maxHops; $hop++) {
         $root = [IO.Path]::GetPathRoot($current)
@@ -155,7 +174,7 @@ function Test-PathsOverlap([string]$PathA, [string]$PathB) {
 }
 
 function Assert-ParentNotFile([string]$Path) {
-    $cur = Split-Path -Parent ([IO.Path]::GetFullPath($Path))
+    $cur = Split-Path -Parent ([IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)))
     while ($cur) {
         $item = Get-Item -LiteralPath $cur -Force -ErrorAction SilentlyContinue
         if ($item) {
@@ -178,6 +197,10 @@ function Assert-SafeSkillDest([string]$Path) {
         throw "Refusing to modify destination overlapping source checkout: $Path"
     }
     Assert-ParentNotFile $Path
+    $existing = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if ($existing -and -not $existing.PSIsContainer -and -not ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Refusing to overwrite non-directory path: $Path"
+    }
 }
 
 function Clear-ReadOnly([IO.FileSystemInfo]$Item) {
@@ -214,8 +237,8 @@ function Copy-SkillPayload([string]$SrcDir, [string]$DestDir) {
     New-Item -ItemType Directory -Path $DestDir -Force | Out-Null
     foreach ($rel in $RequiredSkillFiles) {
         $srcFile = Join-Path $SrcDir $rel
-        if (-not (Test-Path -LiteralPath $srcFile -PathType Leaf)) {
-            throw "Missing required skill file: $srcFile"
+        if (-not (Test-NonEmptyFile $srcFile)) {
+            throw "Missing or empty required skill file: $srcFile"
         }
         $dstFile = Join-Path $DestDir $rel
         $dstParent = Split-Path -Parent $dstFile
@@ -224,8 +247,8 @@ function Copy-SkillPayload([string]$SrcDir, [string]$DestDir) {
         Clear-ReadOnly (Get-Item -LiteralPath $dstFile -Force)
     }
     $licenseSrc = Join-Path $Source 'LICENSE'
-    if (-not (Test-Path -LiteralPath $licenseSrc -PathType Leaf)) {
-        throw "Missing required LICENSE file: $licenseSrc"
+    if (-not (Test-NonEmptyFile $licenseSrc)) {
+        throw "Missing or empty required LICENSE file: $licenseSrc"
     }
     $licenseDst = Join-Path $DestDir 'LICENSE'
     Copy-Item -LiteralPath $licenseSrc -Destination $licenseDst -Force
@@ -332,8 +355,8 @@ function Get-ProductCommandFiles {
     $files = @()
     foreach ($name in $CommandFileNames) {
         $cand = Join-Path $cmdSrcDir $name
-        if (-not (Test-Path -LiteralPath $cand -PathType Leaf)) {
-            throw "Missing required command file: $cand"
+        if (-not (Test-NonEmptyFile $cand)) {
+            throw "Missing or empty required command file: $cand"
         }
         $files += (Get-Item -LiteralPath $cand -Force)
     }
