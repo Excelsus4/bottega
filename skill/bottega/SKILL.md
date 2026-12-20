@@ -33,6 +33,7 @@ Use the full workshop when building or overhauling from scratch, or pick only th
 4. **Primary References, Rough-First Staging & Ruthless Backtrack:**
    - Delegate broad reference gathering to an isolated `scout.md` so raw search clutter stays out of L2. Study real primary references in the **native medium** of the work (real photography or masterworks for static visuals; **intact video clips** for motion — thumbnails or stills are only for locating content or time ranges, **never** infer motion timing, smoothness, or contact from stills, split frames, or contact sheets). Reference material is for local study only, never shipped as production assets.
    - Validate macro scale, structure, and silhouette in a **low-detail rough** inside the real target environment and scale before adding detail. If a downstream check exposes an upstream structural or scale flaw, **discard the flawed pass and backtrack** rather than patching details onto a broken base.
+   - **Attack the Premise:** When two repair passes sharing one premise fail the same check, stop patching — write that shared premise in one sentence and run a direct falsification check on it before attempting a third fix.
 
 5. **Epistemic Audit — Block Author Bias, Never Block Verification Tools:**
    - **Withhold ONLY contamination:** Keep author code, implementation logs, and post-hoc excuses out of critics (and withhold canon, intent, and checklists from `blind_critic.md`).
