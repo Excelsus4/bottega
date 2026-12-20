@@ -4,9 +4,5 @@ __pycache__/
 .venv/
 .env
 *.log
-_claude_brief.txt
-_claude_out.json
-docs/
-AGENTS.md
 .DS_Store
 Thumbs.db

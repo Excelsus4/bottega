@@ -10,9 +10,11 @@ import os
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from typing import Callable, Dict, List, Optional, Tuple
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,12 +24,18 @@ ROLES_DIR = os.path.join(SKILL_DIR, "references", "roles")
 COMMANDS_DIR = os.path.join(REPO_ROOT, "commands")
 PLUGIN_JSON = os.path.join(REPO_ROOT, ".claude-plugin", "plugin.json")
 MARKETPLACE_JSON = os.path.join(REPO_ROOT, ".claude-plugin", "marketplace.json")
+PLUGIN_ICON = os.path.join(REPO_ROOT, ".claude-plugin", "icon.png")
+ARCHITECTURE_SVG = os.path.join(REPO_ROOT, "assets", "architecture.svg")
 INSTALL_PS1 = os.path.join(REPO_ROOT, "tools", "install.ps1")
 INSTALL_SH = os.path.join(REPO_ROOT, "tools", "install.sh")
 IS_WINDOWS = os.name == "nt"
 BOM = b"\xef\xbb\xbf"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+SVG_NS = "{http://www.w3.org/2000/svg}"
 PLUGIN_FIELDS = ("name", "displayName", "version", "description", "suggestedPrompts")
 EXPECTED_VERSION = "0.3.0"
+EXPECTED_REPO_URL = "https://github.com/Excelsus4/bottega"
+EXPECTED_AUTHOR_URL = "https://github.com/Excelsus4"
 EXPECTED_DESCRIPTION = ("Intent-preserving delegation toolkit: dual discovery, active-tool blind audit, "
                         "Protect List, and self-distilled Intent.md.")
 EXPECTED_PROMPTS = [
@@ -58,8 +66,8 @@ INSTALLED_SKILL_FILES = SKILL_FILES + ("LICENSE",)
 LICENSE_PATH = os.path.join(REPO_ROOT, "LICENSE")
 COMMAND_FILES = ("bottega.md", "btg.md")
 
-# Hangul syllables + compatibility jamo, built from code points so this file stays Hangul-free.
-HANGUL_RE = re.compile("[" + chr(0xAC00) + "-" + chr(0xD7A3) + chr(0x3131) + "-" + chr(0x318E) + "]")
+# All Hangul Unicode blocks (Jamo, Compatibility Jamo, Jamo Extended-A, Syllables + Extended-B, Halfwidth Jamo).
+HANGUL_RE = re.compile("[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff\uffa0-\uffdc]")
 
 
 def _read(path: str) -> str:
@@ -116,6 +124,11 @@ def _out(proc: subprocess.CompletedProcess) -> str:
     return proc.stdout.decode("utf-8", "replace") + proc.stderr.decode("utf-8", "replace")
 
 
+def _unwrap(text: str) -> str:
+    """Join hard-wrapped lines (e.g. PowerShell 80/120-col Write-Error wrapping)."""
+    return text.replace("\r", "").replace("\n", "")
+
+
 class TempDirCase(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.mkdtemp(prefix="bottega-test-")
@@ -137,7 +150,9 @@ def _frontmatter(text: str) -> Dict[str, str]:
         if m:
             if key is not None and folded:
                 fields[key] = " ".join(folded)
-            key, value = m.group(1), m.group(2).strip()
+            new_key, value = m.group(1), m.group(2).strip()
+            assert new_key not in fields, "duplicate frontmatter key: {!r}".format(new_key)
+            key = new_key
             folded = []
             if value in (">", ">-", "|", "|-"):
                 fields[key] = ""
@@ -157,10 +172,14 @@ def _split_command(text: str) -> Tuple[Dict[str, str], str]:
     """Raw frontmatter values (quotes kept, so YAML validity can be checked) and the body."""
     m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
     assert m, "command file must start with a YAML frontmatter block"
-    meta = {}
+    meta: Dict[str, str] = {}
     for line in m.group(1).splitlines():
+        assert ":" in line, "malformed command frontmatter line (missing ':'): {!r}".format(line)
         k, _, v = line.partition(":")
-        meta[k.strip()] = v.strip()
+        key = k.strip()
+        assert key, "empty command frontmatter key in line: {!r}".format(line)
+        assert key not in meta, "duplicate command frontmatter key: {!r}".format(key)
+        meta[key] = v.strip()
     return meta, m.group(2)
 
 
@@ -188,12 +207,7 @@ def _yaml_scalar(raw: str) -> str:
 
 class SkillFootprintAndFrontmatterTest(unittest.TestCase):
     def test_skill_file_footprint(self) -> None:
-        found = []
-        for dirpath, dirs, files in os.walk(SKILL_DIR):
-            dirs[:] = [d for d in dirs if d != "__pycache__"]
-            for f in files:
-                found.append(_posix_path(os.path.relpath(os.path.join(dirpath, f), SKILL_DIR)))
-        self.assertEqual(sorted(found), sorted(SKILL_FILES))
+        self.assertEqual(_dir_footprint(REPO_ROOT, os.path.join("skill", "bottega")), sorted(SKILL_FILES))
 
     def test_skill_md_concise_and_no_hardcoded_full_role_list(self) -> None:
         text = _read(SKILL_MD)
@@ -216,10 +230,34 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
         for needle in ("/bottega", "/btg", "Do NOT auto-trigger", "Trigger ONLY when the user explicitly invokes"):
             self.assertIn(needle, desc)
 
+    def test_frontmatter_rejects_duplicate_keys(self) -> None:
+        for label, bad in (
+            ("duplicate plain scalar", "---\nname: bottega\nname: override\ndescription: ok\n---\nbody\n"),
+            ("duplicate folded scalar", "---\nname: bottega\ndescription: >-\n  first\ndescription: second\n---\nbody\n"),
+            ("duplicate after folded", "---\ndescription: >-\n  first\nname: bottega\ndescription: >-\n  second\n---\nbody\n"),
+        ):
+            with self.subTest(case=label):
+                with self.assertRaises(AssertionError):
+                    _frontmatter(bad)
+
     def test_relative_reference_links_exist(self) -> None:
         text = _read(SKILL_MD)
         for target in re.findall(r"\]\((\./[^)#\s]+)\)", text):
             self.assertTrue(os.path.isfile(os.path.join(SKILL_DIR, target)), target)
+        role_refs = {
+            name for name in re.findall(r"`([a-z_]+\.md)`", text)
+            if name not in ("SKILL.md", "Intent.md")
+        }
+        self.assertTrue(role_refs, "SKILL.md must reference built-in L3 role cards")
+        self.assertTrue(
+            set(ROLE_FILES).issubset(role_refs),
+            "SKILL.md missing built-in role pointers: {}".format(sorted(set(ROLE_FILES) - role_refs)),
+        )
+        for role_name in sorted(role_refs):
+            self.assertTrue(
+                os.path.isfile(os.path.join(ROLES_DIR, role_name)),
+                "SKILL.md points to missing role card: {}".format(role_name),
+            )
 
     def test_no_absolute_or_parent_links(self) -> None:
         for path in [SKILL_MD] + [os.path.join(ROLES_DIR, r) for r in ROLE_FILES]:
@@ -259,6 +297,15 @@ class SkillFootprintAndFrontmatterTest(unittest.TestCase):
                          "[--study-only | --from-intent <dir>...] <what>")
         self.assertEqual(_yaml_scalar("'[a] <it''s>'"), "[a] <it's>")
 
+    def test_split_command_rejects_malformed_or_duplicate_keys(self) -> None:
+        for label, bad in (
+            ("missing colon", "---\ndescription ok\n---\nbody\n"),
+            ("duplicate key", "---\ndescription: one\ndescription: two\n---\nbody\n"),
+        ):
+            with self.subTest(case=label):
+                with self.assertRaises(AssertionError):
+                    _split_command(bad)
+
 
 # ---------------------------------------------------------------------------
 # 2. L3 role cards (minimal 3-line header, active tools, no bloat)
@@ -276,9 +323,45 @@ def _split_role_card(text: str) -> Tuple[List[str], Dict[str, str], str]:
         key, val = m.group(1), m.group(2).strip()
         assert key not in meta, "duplicate role frontmatter key: {!r}".format(key)
         assert val, "empty role frontmatter value for {!r}".format(key)
+        if val.startswith(('"', "'")):
+            _yaml_scalar(val)
+        else:
+            assert ": " not in val and " #" not in val, \
+                "unquoted role frontmatter value for {!r} contains ': ' or ' #': {!r}".format(key, val)
         keys.append(key)
         meta[key] = val
     return keys, meta, "\n".join(lines[5:])
+
+
+AUDIT_ROLE_WITHHELD_TOKENS = {
+    "blind_critic.md": (
+        "canon",
+        "intent",
+        "checklists",
+        "author code",
+        "process logs",
+        "excuses",
+        "sibling metadata",
+    ),
+    "connoisseur.md": (
+        "blind_critic output",
+        "author code",
+        "process logs",
+        "post-hoc excuses",
+    ),
+    "verifier.md": (
+        "author code",
+        "process logs",
+        "post-hoc excuses",
+    ),
+    "protect_guard.md": (
+        "defect_critic outputs",
+        "author code",
+        "process logs",
+        "author rationale",
+        "post-hoc excuses",
+    ),
+}
 
 
 class L3RoleCardsTest(unittest.TestCase):
@@ -300,7 +383,22 @@ class L3RoleCardsTest(unittest.TestCase):
             self.assertTrue(body.startswith("# L3 Role Card — "), name)
             self.assertIn("**Epistemic Boundary:**", body, name)
             self.assertIn("## Procedure", body, name)
-            self.assertIn("Respond naturally in the requested language.", body, name)
+            self.assertIn(
+                "Respond naturally in the requested language.",
+                body.splitlines(),
+                "{}: must include 'Respond naturally in the requested language.' as a standalone top-level line".format(name),
+            )
+
+    def test_split_role_card_rejects_unquoted_colon_or_comment(self) -> None:
+        for label, bad_val in (("unquoted colon-space", "a: b"), ("unquoted hash-comment", "foo #bar")):
+            with self.subTest(case=label):
+                doc = "---\nrole: demo\ninputs: {}\nwithheld: none\n---\n# L3 Role Card — Demo\n".format(bad_val)
+                with self.assertRaises(AssertionError):
+                    _split_role_card(doc)
+        ok_doc = "---\nrole: demo\ninputs: language, tools (live, intact video)\nwithheld: none\n---\n# L3 Role Card — Demo\n"
+        keys, meta, _ = _split_role_card(ok_doc)
+        self.assertEqual(keys, ["role", "inputs", "withheld"])
+        self.assertEqual(meta["inputs"], "language, tools (live, intact video)")
 
     def test_non_writing_role_cards_never_edit_production(self) -> None:
         for name in NON_WRITING_ROLE_FILES:
@@ -360,6 +458,9 @@ class L3RoleCardsTest(unittest.TestCase):
 
     def test_protect_guard_role_contract(self) -> None:
         text = self.role_text("protect_guard.md")
+        _, meta, _ = _split_role_card(text)
+        self.assertIn("author code", meta["withheld"], "protect_guard.md withheld must exclude author code")
+        self.assertIn("process logs", meta["withheld"], "protect_guard.md withheld must exclude process logs")
         self.assertNotIn("revision_surfaces", text)
         for needle in ("run in parallel with defect critics so defect hunting and strength protection never dilute each other",
                        "active inspection tool supplied",
@@ -369,6 +470,20 @@ class L3RoleCardsTest(unittest.TestCase):
                        "Zero generic flattery, no defects, no PASS/FAIL verdicts, and no numeric scores.",
                        "Do not edit production files."):
             self.assertIn(needle, text, "protect_guard.md lost {!r}".format(needle))
+
+    def test_audit_role_withheld_frontmatter_boundaries(self) -> None:
+        for name, expected_tokens in AUDIT_ROLE_WITHHELD_TOKENS.items():
+            with self.subTest(role=name):
+                _, meta, _ = _split_role_card(self.role_text(name))
+                tokens = [tok.strip() for tok in meta["withheld"].split(",") if tok.strip()]
+                for expected in expected_tokens:
+                    self.assertIn(
+                        expected,
+                        tokens,
+                        "{} withheld frontmatter missing required boundary token {!r} (got {!r})".format(
+                            name, expected, tokens
+                        ),
+                    )
 
     def test_role_forger_clean_and_no_pr_nag(self) -> None:
         text = self.role_text("role_forger.md")
@@ -447,13 +562,25 @@ class BottegaContractTest(unittest.TestCase):
                        "explicit artifact file paths ONLY"):
             self.assertNotIn(banned, self.text, "SKILL.md reintroduced ungrounded bloat {!r}".format(banned))
 
+    def test_attack_the_premise_gate(self) -> None:
+        self.assertAnchors(
+            self.text, "SKILL.md",
+            "**Attack the Premise:**",
+            "two repair passes sharing one premise fail the same check",
+            "write that shared premise in one sentence",
+            "run a direct falsification check on it before attempting a third fix",
+        )
+
     def test_native_medium_and_no_silent_fallback(self) -> None:
         self.assertAnchors(
             self.text, "SKILL.md",
             "intact video clips",
             "never** infer motion timing, smoothness, or contact from stills, split frames, or contact sheets",
             "Never simulate isolated discovery, blind critics, or the verifier inside L2's own context",
+            "never substitute split frames or stills when native video tools are unavailable",
             "stop and disclose limits explicitly",
+            "Render all human-facing prose, interviews, handoffs, and reports naturally in `{USER_LANGUAGE}`",
+            "keeping file paths, symbols, and verbatim citations unchanged",
         )
         scout = _read(os.path.join(ROLES_DIR, "scout.md"))
         self.assertAnchors(
@@ -471,47 +598,207 @@ class BottegaContractTest(unittest.TestCase):
 # 4. public hygiene and encoding
 # ---------------------------------------------------------------------------
 ROOT_PUBLIC_FILES = ("README.md", "README.ko.md", "LICENSE", ".gitignore", ".gitattributes")
-# Built by concatenation so this file never contains the literal tokens it forbids.
-FORBIDDEN_TOKENS = tuple(a + b for a, b in (
-    ("pre", "flight"), ("/coun", "cil"), ("tri", "lemma"), ("iron", "hull"), ("mal", "akh"),
-    ("c:" + "\\", "projects"), ("c:/", "projects"), ("users" + "\\", "user"), ("excelsus", ".jp"),
-))
-FORBIDDEN_REGEXES = (re.compile(r"(?<![\w/])/" + "pf" + r"\b", re.I),)
+EXPECTED_ROOT_ENTRIES = (
+    ".claude-plugin",
+    ".gitattributes",
+    ".gitignore",
+    "LICENSE",
+    "README.ko.md",
+    "README.md",
+    "assets",
+    "commands",
+    "skill",
+    "tools",
+)
+OPTIONAL_ROOT_ENTRIES = (".git",)
+IGNORED_CACHE_DIRS = ("__pycache__", ".pytest_cache")
+IGNORED_OS_FILES = (".DS_Store", "Thumbs.db")
+IGNORED_ROOT_ENTRIES = IGNORED_CACHE_DIRS + (".venv", ".env") + IGNORED_OS_FILES
+EXPECTED_CLAUDE_PLUGIN_FILES = ("icon.png", "marketplace.json", "plugin.json")
+EXPECTED_ASSETS_FILES = ("architecture.svg",)
+EXPECTED_COMMANDS_FILES = COMMAND_FILES
+EXPECTED_TOOLS_FILES = ("install.ps1", "install.sh", "test_tools.py")
+BINARY_PUBLIC_FILES = (".claude-plugin/icon.png",)
+# Domain-general public-hygiene guards (no private codenames or personal handles embedded).
+FORBIDDEN_REGEXES = (
+    (
+        "windows_local_path",
+        re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]:[\\/]+(?:users|projects)\b", re.I),
+    ),
+    (
+        "posix_home_path",
+        re.compile(r"(?<![\w.:/?=&-])/(?:Users|home)/[A-Za-z0-9._-]+/", re.I),
+    ),
+    (
+        "msys_local_path",
+        re.compile(r"(?<![\w.:/?=&-])/[A-Za-z]/(?:users|projects)(?:/|\b)", re.I),
+    ),
+    (
+        "raw_email",
+        re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+    ),
+    (
+        "harness_scratch_artifact",
+        re.compile(
+            r"(?<![\w-])_(?:claude|codex|gemini|agent|scratch)_[A-Za-z0-9._-]+\.(?:txt|json|jsonl|md|log)\b",
+            re.I,
+        ),
+    ),
+)
+SIBLING_REPOS = ("sinopia", "sfumato", "senato", "sprezzatura", "studiolo")
 # Sibling skills and their aliases: the core skill must stand alone.
-CORE_FORBIDDEN = tuple(a + b for a, b in (
-    ("sino", "pia"), ("/s", "np"), ("sfu", "mato"), ("/s", "fm"),
-    ("sen", "ato"), ("/s", "nt"), ("sprez", "zatura"), ("/s", "pz"),
-))
+CORE_FORBIDDEN = SIBLING_REPOS + ("/snp", "/sfm", "/snt", "/spz")
 
 
-def _public_files() -> List[str]:
+def _root_entries(repo_root: str = REPO_ROOT) -> List[str]:
+    return sorted(
+        e for e in os.listdir(repo_root)
+        if e not in IGNORED_ROOT_ENTRIES and e not in OPTIONAL_ROOT_ENTRIES
+    )
+
+
+def _dir_footprint(repo_root: str, subdir: str) -> List[str]:
+    """Return sorted POSIX-relative file paths (and any empty subdirectories) under repo_root/subdir."""
+    base = os.path.join(repo_root, subdir)
+    found: List[str] = []
+    for dirpath, dirs, files in os.walk(base):
+        dirs[:] = [d for d in dirs if d not in IGNORED_CACHE_DIRS]
+        real_files = [
+            f for f in files
+            if f not in IGNORED_OS_FILES and not f.endswith((".pyc", ".pyo"))
+        ]
+        if not dirs and not real_files and dirpath != base:
+            found.append(_posix_path(os.path.relpath(dirpath, base)) + "/")
+        for f in real_files:
+            found.append(_posix_path(os.path.relpath(os.path.join(dirpath, f), base)))
+    return sorted(found)
+
+
+def _public_files(repo_root: str = REPO_ROOT) -> List[str]:
     out = []
-    for top in ("skill", "commands", "tools"):
-        for dirpath, dirs, files in os.walk(os.path.join(REPO_ROOT, top)):
-            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".pytest_cache")]
+    for top in ("skill", "commands", "tools", ".claude-plugin", "assets"):
+        top_dir = os.path.join(repo_root, top)
+        if not os.path.isdir(top_dir):
+            continue
+        for dirpath, dirs, files in os.walk(top_dir):
+            dirs[:] = [d for d in dirs if d not in IGNORED_CACHE_DIRS]
             for f in files:
-                if f.endswith((".pyc", ".pyo")):
+                if f in IGNORED_OS_FILES or f.endswith((".pyc", ".pyo")):
                     continue
-                out.append(os.path.join(dirpath, f))
-    for rel_extra in (".claude-plugin/plugin.json", ".claude-plugin/marketplace.json",
-                      "assets/architecture.svg"):
-        path = os.path.join(REPO_ROOT, *rel_extra.split("/"))
-        if os.path.isfile(path):
-            out.append(path)
+                full = os.path.join(dirpath, f)
+                rel = _posix_path(os.path.relpath(full, repo_root))
+                if rel in BINARY_PUBLIC_FILES:
+                    continue
+                out.append(full)
     for f in ROOT_PUBLIC_FILES:
-        path = os.path.join(REPO_ROOT, f)
+        path = os.path.join(repo_root, f)
         if os.path.isfile(path):
             out.append(path)
     return sorted(out)
 
 
-def _rel(path: str) -> str:
-    return _posix_path(os.path.relpath(path, REPO_ROOT))
+def _rel(path: str, repo_root: str = REPO_ROOT) -> str:
+    return _posix_path(os.path.relpath(path, repo_root))
 
 
 class PublicHygieneAndEncodingTest(unittest.TestCase):
     def setUp(self) -> None:
         self.files = _public_files()
+
+    def test_repo_root_footprint(self) -> None:
+        self.assertEqual(_root_entries(REPO_ROOT), sorted(EXPECTED_ROOT_ENTRIES))
+
+    def test_root_footprint_allows_archive_without_git_and_rejects_strays(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="bottega-archive-root-") as tmp:
+            for entry in EXPECTED_ROOT_ENTRIES:
+                path = os.path.join(tmp, entry)
+                if entry in (".claude-plugin", "assets", "commands", "skill", "tools"):
+                    os.makedirs(path)
+                else:
+                    open(path, "wb").close()
+            # GitHub release source archive (no .git) passes identically.
+            self.assertEqual(_root_entries(tmp), sorted(EXPECTED_ROOT_ENTRIES))
+            # Git checkout (.git present) also passes identically.
+            os.makedirs(os.path.join(tmp, ".git"))
+            self.assertEqual(_root_entries(tmp), sorted(EXPECTED_ROOT_ENTRIES))
+            # Standard .gitignore developer and OS artifacts at repo root are ignored.
+            for dir_artifact in ("__pycache__", ".pytest_cache", ".venv"):
+                os.makedirs(os.path.join(tmp, dir_artifact))
+            for file_artifact in (".env", ".DS_Store", "Thumbs.db"):
+                open(os.path.join(tmp, file_artifact), "wb").close()
+            self.assertEqual(_root_entries(tmp), sorted(EXPECTED_ROOT_ENTRIES))
+            # Unexpected root-level entry is rejected.
+            stray = os.path.join(tmp, "unexpected.txt")
+            open(stray, "wb").close()
+            self.assertNotEqual(_root_entries(tmp), sorted(EXPECTED_ROOT_ENTRIES))
+            self.assertIn("unexpected.txt", _root_entries(tmp))
+            os.remove(stray)
+            # Missing required root entry is rejected.
+            os.remove(os.path.join(tmp, "LICENSE"))
+            self.assertNotEqual(_root_entries(tmp), sorted(EXPECTED_ROOT_ENTRIES))
+
+    def test_claude_plugin_and_assets_footprint(self) -> None:
+        self.assertEqual(_dir_footprint(REPO_ROOT, ".claude-plugin"), sorted(EXPECTED_CLAUDE_PLUGIN_FILES))
+        self.assertEqual(_dir_footprint(REPO_ROOT, "assets"), sorted(EXPECTED_ASSETS_FILES))
+
+    def test_commands_and_tools_footprint(self) -> None:
+        self.assertEqual(_dir_footprint(REPO_ROOT, "commands"), sorted(EXPECTED_COMMANDS_FILES))
+        self.assertEqual(_dir_footprint(REPO_ROOT, "tools"), sorted(EXPECTED_TOOLS_FILES))
+
+    def test_nested_footprints_ignore_os_artifacts_and_catch_strays(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="bottega-nested-footprint-") as tmp:
+            for subdir in ("commands", "tools", ".claude-plugin", "assets", os.path.join("skill", "bottega")):
+                shutil.copytree(
+                    os.path.join(REPO_ROOT, subdir),
+                    os.path.join(tmp, subdir),
+                    ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"),
+                )
+            for subdir in ("commands", "tools", ".claude-plugin", "assets", os.path.join("skill", "bottega")):
+                for os_file in IGNORED_OS_FILES:
+                    with open(os.path.join(tmp, subdir, os_file), "wb") as fh:
+                        fh.write(b"\xff\xfeos-metadata")
+            self.assertEqual(_dir_footprint(tmp, "commands"), sorted(EXPECTED_COMMANDS_FILES))
+            self.assertEqual(_dir_footprint(tmp, "tools"), sorted(EXPECTED_TOOLS_FILES))
+            self.assertEqual(_dir_footprint(tmp, ".claude-plugin"), sorted(EXPECTED_CLAUDE_PLUGIN_FILES))
+            self.assertEqual(_dir_footprint(tmp, "assets"), sorted(EXPECTED_ASSETS_FILES))
+            self.assertEqual(_dir_footprint(tmp, os.path.join("skill", "bottega")), sorted(SKILL_FILES))
+            scanned_rels = {_rel(p, tmp) for p in _public_files(tmp)}
+            for os_file in IGNORED_OS_FILES:
+                self.assertFalse(any(rel.endswith("/" + os_file) for rel in scanned_rels), os_file)
+
+            open(os.path.join(tmp, "commands", "stray.md"), "wb").close()
+            open(os.path.join(tmp, "tools", "stray.py"), "wb").close()
+            self.assertIn("stray.md", _dir_footprint(tmp, "commands"))
+            self.assertIn("stray.py", _dir_footprint(tmp, "tools"))
+
+    def test_stray_files_in_claude_plugin_and_assets_caught(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="bottega-stray-assets-") as tmp:
+            shutil.copytree(os.path.join(REPO_ROOT, ".claude-plugin"), os.path.join(tmp, ".claude-plugin"))
+            shutil.copytree(os.path.join(REPO_ROOT, "assets"), os.path.join(tmp, "assets"))
+            self.assertEqual(_dir_footprint(tmp, ".claude-plugin"), sorted(EXPECTED_CLAUDE_PLUGIN_FILES))
+            self.assertEqual(_dir_footprint(tmp, "assets"), sorted(EXPECTED_ASSETS_FILES))
+
+            stray_plugin = os.path.join(tmp, ".claude-plugin", "stray.txt")
+            stray_asset = os.path.join(tmp, "assets", "sub", "stray.md")
+            os.makedirs(os.path.dirname(stray_asset), exist_ok=True)
+            with open(stray_plugin, "wb") as fh:
+                fh.write(BOM + b"stray plugin note\n")
+            with open(stray_asset, "wb") as fh:
+                fh.write(b"\xffinvalid-utf8\n")
+
+            self.assertNotEqual(_dir_footprint(tmp, ".claude-plugin"), sorted(EXPECTED_CLAUDE_PLUGIN_FILES))
+            self.assertIn("stray.txt", _dir_footprint(tmp, ".claude-plugin"))
+            self.assertNotEqual(_dir_footprint(tmp, "assets"), sorted(EXPECTED_ASSETS_FILES))
+            self.assertIn("sub/stray.md", _dir_footprint(tmp, "assets"))
+
+            scanned = _public_files(tmp)
+            scanned_rels = {_rel(p, tmp) for p in scanned}
+            self.assertIn(".claude-plugin/stray.txt", scanned_rels)
+            self.assertIn("assets/sub/stray.md", scanned_rels)
+            self.assertNotIn(".claude-plugin/icon.png", scanned_rels)
+            self.assertTrue(_read_bytes(stray_plugin).startswith(BOM))
+            with self.assertRaises(UnicodeDecodeError):
+                _read_bytes(stray_asset).decode("utf-8")
 
     def test_public_file_set_present(self) -> None:
         rels = set(_rel(p) for p in self.files)
@@ -519,16 +806,48 @@ class PublicHygieneAndEncodingTest(unittest.TestCase):
                      "skill/bottega/references/roles/blind_critic.md",
                      "skill/bottega/references/roles/role_forger.md",
                      "commands/bottega.md", "commands/btg.md", "tools/install.ps1", "tools/install.sh",
-                     "tools/test_tools.py") + ROOT_PUBLIC_FILES:
+                     "tools/test_tools.py", ".claude-plugin/plugin.json",
+                     ".claude-plugin/marketplace.json", "assets/architecture.svg") + ROOT_PUBLIC_FILES:
             self.assertIn(need, rels)
 
     def test_forbidden_strings(self) -> None:
         for path in self.files:
-            lowered = _read(path).lower()
-            for token in FORBIDDEN_TOKENS:
-                self.assertNotIn(token, lowered, "{} contains forbidden token".format(_rel(path)))
-            for rx in FORBIDDEN_REGEXES:
-                self.assertIsNone(rx.search(lowered), "{} matches {}".format(_rel(path), rx.pattern))
+            text = _read(path)
+            for label, rx in FORBIDDEN_REGEXES:
+                self.assertIsNone(rx.search(text), "{} matches forbidden hygiene rule {}".format(_rel(path), label))
+
+    def test_forbidden_regex_guards_behavior(self) -> None:
+        # Synthetic positive samples built via concatenation so this file stays clean.
+        positives = (
+            ("windows_local_path", "C" + ":\\" + "Users\\alice\\repo"),
+            ("windows_local_path", "D" + ":/" + "Projects/demo"),
+            ("posix_home_path", "/" + "Users" + "/alice/work"),
+            ("posix_home_path", "/" + "home" + "/bob/.claude"),
+            ("msys_local_path", "/" + "c" + "/" + "Users" + "/alice/repo"),
+            ("msys_local_path", "/" + "d" + "/" + "projects" + "/demo"),
+            ("raw_email", "alice" + "@" + "example.com"),
+            ("harness_scratch_artifact", "_" + "claude" + "_brief.txt"),
+            ("harness_scratch_artifact", "_" + "claude" + "_out.json"),
+            ("harness_scratch_artifact", "_" + "agent" + "_task.jsonl"),
+            ("harness_scratch_artifact", "_" + "claude" + "_release-0.3.md"),
+        )
+        by_label = dict(FORBIDDEN_REGEXES)
+        for label, sample in positives:
+            with self.subTest(positive=label, sample=sample):
+                self.assertIsNotNone(by_label[label].search(sample))
+        negatives = (
+            r"C:\Program Files\Git\bin\bash.exe",
+            EXPECTED_REPO_URL,
+            "https://example.com/users/alice/profile",
+            "https://example.com/?p=/users/alice/profile",
+            "https://example.org//users/alice/profile",
+            "https://example.com/c/users/alice",
+            "~/projects/bottega",
+        )
+        for sample in negatives:
+            with self.subTest(negative=sample):
+                for label, rx in FORBIDDEN_REGEXES:
+                    self.assertIsNone(rx.search(sample), "{} falsely matched {!r}".format(label, sample))
 
     def test_core_independence(self) -> None:
         for path in self.files:
@@ -539,9 +858,37 @@ class PublicHygieneAndEncodingTest(unittest.TestCase):
                 self.assertNotIn(token, lowered, "{} references a sibling project".format(_rel(path)))
 
     def test_english_first_purity(self) -> None:
+        self.assertIsNotNone(HANGUL_RE.search(chr(0xFFA1)), "HANGUL_RE must detect Halfwidth Hangul (U+FFA1)")
         for path in self.files:
-            if _rel(path).startswith(("skill/", "commands/", "tools/")):
+            if _rel(path).startswith(("skill/", "commands/", "tools/", ".claude-plugin/", "assets/")):
                 self.assertIsNone(HANGUL_RE.search(_read(path)), "{} contains Hangul".format(_rel(path)))
+
+    def test_architecture_svg_valid(self) -> None:
+        self.assertTrue(os.path.isfile(ARCHITECTURE_SVG), "assets/architecture.svg is missing")
+        raw = _read(ARCHITECTURE_SVG)
+        self.assertIsNone(HANGUL_RE.search(raw), "assets/architecture.svg contains Hangul")
+        self.assertIn("v" + EXPECTED_VERSION, raw, "assets/architecture.svg version drifted from EXPECTED_VERSION")
+        root = ET.fromstring(raw)
+        self.assertEqual(root.tag, SVG_NS + "svg")
+        title = root.find(SVG_NS + "title")
+        desc = root.find(SVG_NS + "desc")
+        self.assertIsNotNone(title, "assets/architecture.svg must include a <title> element")
+        self.assertIsNotNone(desc, "assets/architecture.svg must include a <desc> element")
+        self.assertTrue("".join(title.itertext()).strip(), "assets/architecture.svg <title> must be non-empty")
+        self.assertTrue("".join(desc.itertext()).strip(), "assets/architecture.svg <desc> must be non-empty")
+
+    def test_plugin_icon_valid_png(self) -> None:
+        self.assertTrue(os.path.isfile(PLUGIN_ICON), ".claude-plugin/icon.png is missing")
+        raw = _read_bytes(PLUGIN_ICON)
+        self.assertTrue(raw.startswith(PNG_SIGNATURE), ".claude-plugin/icon.png lacks valid PNG signature")
+        self.assertGreaterEqual(len(raw), 45, ".claude-plugin/icon.png is truncated")
+        ihdr_len = struct.unpack(">I", raw[8:12])[0]
+        self.assertEqual(ihdr_len, 13, ".claude-plugin/icon.png invalid IHDR chunk length")
+        self.assertEqual(raw[12:16], b"IHDR", ".claude-plugin/icon.png missing IHDR chunk")
+        width, height = struct.unpack(">II", raw[16:24])
+        self.assertGreater(width, 0, ".claude-plugin/icon.png width must be positive")
+        self.assertGreater(height, 0, ".claude-plugin/icon.png height must be positive")
+        self.assertTrue(raw.endswith(b"\x00\x00\x00\x00IEND\xaeB\x60\x82"), ".claude-plugin/icon.png missing valid IEND chunk")
 
     def test_readme_hangul_only_in_ko_link_text(self) -> None:
         text = _read(os.path.join(REPO_ROOT, "README.md"))
@@ -554,7 +901,17 @@ class PublicHygieneAndEncodingTest(unittest.TestCase):
         ko = _read(os.path.join(REPO_ROOT, "README.ko.md"))
         self.assertTrue("(./README.ko.md)" in en or 'href="./README.ko.md"' in en)
         self.assertTrue("(./README.md)" in ko or 'href="./README.md"' in ko)
-        self.assertTrue(os.path.isfile(os.path.join(REPO_ROOT, "assets", "architecture.svg")))
+        self.assertIn("./assets/architecture.svg", en, "README.md must link ./assets/architecture.svg")
+        self.assertIn("./assets/architecture.svg", ko, "README.ko.md must link ./assets/architecture.svg")
+        self.assertTrue(os.path.isfile(ARCHITECTURE_SVG))
+
+    def test_readmes_link_all_siblings(self) -> None:
+        for readme_name in ("README.md", "README.ko.md"):
+            text = _read(os.path.join(REPO_ROOT, readme_name))
+            for sibling in SIBLING_REPOS:
+                url = "https://github.com/Excelsus4/" + sibling
+                rx = re.compile(r"(?<![A-Za-z0-9_./-])" + re.escape(url) + r"(?![A-Za-z0-9_./-])")
+                self.assertIsNotNone(rx.search(text), "{} missing link to sibling repo {}".format(readme_name, url))
 
     def test_no_bom(self) -> None:
         for path in self.files:
@@ -641,11 +998,42 @@ class InstallerMetadataParityTest(TempDirCase):
         self.assertEqual(plugin["skills"], "./skill")
         self.assertEqual(plugin["commands"], "./commands")
         market = json.loads(_read(MARKETPLACE_JSON))
+        self.assertEqual(market["name"], "excelsus4-bottega")
+        self.assertTrue(isinstance(market.get("$schema"), str) and market["$schema"].strip(),
+                        "marketplace.json must have a non-empty $schema")
+        self.assertEqual(market["owner"]["url"], EXPECTED_AUTHOR_URL, "marketplace.json owner.url")
         self.assertEqual(len(market["plugins"]), 1)
+        self.assertEqual(market["plugins"][0]["source"], "./")
+        repo_real = os.path.realpath(REPO_ROOT)
+        for label, rel_dir in (
+            ("marketplace.json plugins[0].source", market["plugins"][0]["source"]),
+            ("plugin.json skills", plugin["skills"]),
+            ("plugin.json commands", plugin["commands"]),
+        ):
+            resolved = os.path.realpath(os.path.join(REPO_ROOT, rel_dir))
+            self.assertTrue(os.path.isdir(resolved), "{} directory does not exist: {}".format(label, rel_dir))
+            self.assertEqual(os.path.commonpath([repo_real, resolved]), repo_real,
+                             "{} escapes REPO_ROOT: {}".format(label, rel_dir))
         for label, entry in (("plugin.json", plugin), ("marketplace.json", market["plugins"][0])):
             for key in ("name", "version", "description"):
                 self.assertEqual(entry[key], installer[key], "{}: {} drifted from installers".format(label, key))
             self.assertEqual(entry["license"], "MIT", label)
+            self.assertEqual(entry["homepage"], EXPECTED_REPO_URL, label)
+            self.assertEqual(entry["repository"], EXPECTED_REPO_URL, label)
+            self.assertEqual(entry["author"]["url"], EXPECTED_AUTHOR_URL, label)
+
+    def test_unwrap_handles_powershell_hard_wrapping(self) -> None:
+        samples = (
+            ("SKILL.md not found", "install.ps1 : skill\\bottega\\SKILL.md not\r\n found or incomplete"),
+            ("verifier.md", "(missing references\\roles\\verifier.\r\nmd). Pass -Source"),
+            ("btg.md", "(missing commands\\btg.\r\nmd). Pass -Source"),
+            ("LICENSE", "(missing LIC\r\nENSE). Pass -Source"),
+            ("incompatible legacy layout", "(missing incompatible legacy\r\n layout (references\\master_templates.md))."),
+        )
+        for needle, wrapped in samples:
+            with self.subTest(needle=needle):
+                self.assertNotIn(needle, wrapped)
+                self.assertIn(needle, _unwrap(wrapped))
 
     def test_runtime_parity(self) -> None:
         results = {}
@@ -736,6 +1124,17 @@ class _InstallerBehaviorBase:
     def assertOk(self, proc: subprocess.CompletedProcess) -> str:
         out = _out(proc)
         self.assertEqual(proc.returncode, 0, out)
+        return out
+
+    def assertFail(self, proc: subprocess.CompletedProcess, expected: str,
+                   *, case_insensitive: bool = False) -> str:
+        out = _out(proc)
+        self.assertNotEqual(proc.returncode, 0, out)
+        unwrapped = _unwrap(out)
+        if case_insensitive:
+            self.assertIn(expected.lower(), unwrapped.lower(), out)
+        else:
+            self.assertIn(expected, unwrapped, out)
         return out
 
     def test_dry_run_writes_nothing(self) -> None:
@@ -849,9 +1248,7 @@ class _InstallerBehaviorBase:
     def test_bad_source_fails_cleanly(self) -> None:
         empty = os.path.join(self.tmp, "empty-src")
         os.makedirs(empty)
-        proc = self.install("--target", "all", "--source", empty)
-        self.assertNotEqual(proc.returncode, 0)
-        self.assertIn("SKILL.md not found", _out(proc))
+        self.assertFail(self.install("--target", "all", "--source", empty), "SKILL.md not found")
         self.assertFalse(os.path.exists(self.home))
 
     def make_checkout(self, root: str, omit_rel: Optional[str] = None,
@@ -881,9 +1278,7 @@ class _InstallerBehaviorBase:
         sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
                      self.plant_sentinel(self.p(".codex", "skills", "bottega")),
                      self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
-        proc = self.install("--target", "all", "--source", src)
-        self.assertNotEqual(proc.returncode, 0, _out(proc))
-        self.assertIn("SKILL.md not found", _out(proc))
+        self.assertFail(self.install("--target", "all", "--source", src), "SKILL.md not found")
         for sentinel in sentinels:
             self.assertTrue(os.path.isfile(sentinel), "incomplete source deleted {}".format(sentinel))
         self.assertFalse(os.path.exists(self.p(".claude", "commands")))
@@ -894,10 +1289,7 @@ class _InstallerBehaviorBase:
         sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
                      self.plant_sentinel(self.p(".codex", "skills", "bottega")),
                      self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
-        proc = self.install("--target", "all", "--source", src)
-        out = _out(proc)
-        self.assertNotEqual(proc.returncode, 0, out)
-        self.assertIn("verifier.md", out)
+        self.assertFail(self.install("--target", "all", "--source", src), "verifier.md")
         for sentinel in sentinels:
             self.assertTrue(os.path.isfile(sentinel), "missing role card deleted {}".format(sentinel))
         self.assertFalse(os.path.exists(self.p(".claude", "commands")))
@@ -910,10 +1302,7 @@ class _InstallerBehaviorBase:
                 _rmtree(self.home)
                 self.make_checkout(src)
                 sentinel = self.plant_sentinel(dest)
-                proc = self.install("--target", "codex", "--source", src)
-                out = _out(proc)
-                self.assertNotEqual(proc.returncode, 0, out)
-                self.assertIn("overlapping source checkout", out)
+                self.assertFail(self.install("--target", "codex", "--source", src), "overlapping source checkout")
                 self.assertTrue(os.path.isfile(sentinel), label)
                 self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "SKILL.md")), label)
                 self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "references",
@@ -930,10 +1319,7 @@ class _InstallerBehaviorBase:
         # Target `all` must also fail upfront BEFORE touching `.claude` or `.gemini`.
         for target in ("codex", "all"):
             with self.subTest(target=target):
-                proc = self.install("--target", target, "--source", src)
-                out = _out(proc)
-                self.assertNotEqual(proc.returncode, 0, out)
-                self.assertIn("overlapping source checkout", out)
+                self.assertFail(self.install("--target", target, "--source", src), "overlapping source checkout")
                 self.assertTrue(os.path.isfile(os.path.join(src, "skill", "bottega", "SKILL.md")))
                 self.assertEqual(_read_bytes(os.path.join(src, "skill", "bottega", "SKILL.md")),
                                  _read_bytes(SKILL_MD))
@@ -942,13 +1328,54 @@ class _InstallerBehaviorBase:
 
     def test_upfront_validation_prevents_partial_install_on_command_dir_conflict(self) -> None:
         os.makedirs(self.p(".claude", "commands", "bottega.md"), exist_ok=True)
-        proc = self.install("--target", "all")
-        out = _out(proc)
-        self.assertNotEqual(proc.returncode, 0, out)
-        self.assertIn("overwrite directory", out.lower())
+        self.assertFail(self.install("--target", "all"), "overwrite directory", case_insensitive=True)
         self.assertFalse(os.path.exists(self.p(".claude", "skills", "bottega")))
         self.assertFalse(os.path.exists(self.p(".codex")))
         self.assertFalse(os.path.exists(self.p(".gemini")))
+
+    def test_regular_file_at_skill_or_plugin_dest_refused_upfront(self) -> None:
+        cases = (
+            ("claude skill", (".claude", "skills", "bottega"), ["--target", "all"], (".codex", ".gemini")),
+            ("codex skill", (".codex", "skills", "bottega"), ["--target", "all"], (".claude", ".gemini")),
+            ("agy plugin", (".gemini", "config", "plugins", "bottega"), ["--target", "all"], (".claude", ".codex")),
+            ("agy skill", (".gemini", "config", "skills", "bottega"),
+             ["--target", "all", "--agy-mode", "skill"], (".claude", ".codex")),
+        )
+        for label, rel_parts, args, untouched_roots in cases:
+            with self.subTest(case=label):
+                _rmtree(self.home)
+                conflict = self.p(*rel_parts)
+                os.makedirs(os.path.dirname(conflict), exist_ok=True)
+                body = "precious user file ({})\n".format(label)
+                with open(conflict, "w", encoding="utf-8") as fh:
+                    fh.write(body)
+                self.assertFail(self.install(*args), "refusing to overwrite non-directory path:",
+                                case_insensitive=True)
+                self.assertTrue(os.path.isfile(conflict), label)
+                self.assertEqual(_read(conflict), body, label)
+                for other_root in untouched_roots:
+                    self.assertFalse(os.path.exists(self.p(other_root)),
+                                     "{} mutated {}".format(label, other_root))
+                self.assertFalse(os.path.exists(self.p(".claude", "commands")), label)
+
+    def test_empty_required_source_file_fails_without_mutating_destinations(self) -> None:
+        cases = (
+            ("empty role card", ("skill", "bottega", "references", "roles", "verifier.md"), "verifier.md"),
+            ("empty command", ("commands", "btg.md"), "btg.md"),
+            ("empty license", ("LICENSE",), "LICENSE"),
+        )
+        for label, rel_parts, expected_token in cases:
+            with self.subTest(case=label):
+                _rmtree(self.home)
+                src = self.make_checkout(os.path.join(self.tmp, "empty-" + label.replace(" ", "-")))
+                open(os.path.join(src, *rel_parts), "wb").close()
+                sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
+                             self.plant_sentinel(self.p(".codex", "skills", "bottega")),
+                             self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
+                self.assertFail(self.install("--target", "all", "--source", src), expected_token)
+                for sentinel in sentinels:
+                    self.assertTrue(os.path.isfile(sentinel), "{} mutated {}".format(label, sentinel))
+                self.assertFalse(os.path.exists(self.p(".claude", "commands")), label)
 
     def test_relative_home_resolves_against_cwd(self) -> None:
         self.assertOk(self.install("--target", "all", home="rel home"))
@@ -962,10 +1389,7 @@ class _InstallerBehaviorBase:
         sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
                      self.plant_sentinel(self.p(".codex", "skills", "bottega")),
                      self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
-        proc = self.install("--target", "all", "--source", src)
-        out = _out(proc)
-        self.assertNotEqual(proc.returncode, 0, out)
-        self.assertIn("btg.md", out)
+        self.assertFail(self.install("--target", "all", "--source", src), "btg.md")
         for sentinel in sentinels:
             self.assertTrue(os.path.isfile(sentinel), "missing btg.md mutated {}".format(sentinel))
         self.assertFalse(os.path.exists(self.p(".claude", "commands")))
@@ -975,10 +1399,7 @@ class _InstallerBehaviorBase:
         sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
                      self.plant_sentinel(self.p(".codex", "skills", "bottega")),
                      self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
-        proc = self.install("--target", "all", "--source", src)
-        out = _out(proc)
-        self.assertNotEqual(proc.returncode, 0, out)
-        self.assertIn("LICENSE", out)
+        self.assertFail(self.install("--target", "all", "--source", src), "LICENSE")
         for sentinel in sentinels:
             self.assertTrue(os.path.isfile(sentinel), "missing LICENSE mutated {}".format(sentinel))
         self.assertFalse(os.path.exists(self.p(".claude", "commands")))
@@ -991,10 +1412,7 @@ class _InstallerBehaviorBase:
         sentinels = [self.plant_sentinel(self.p(".claude", "skills", "bottega")),
                      self.plant_sentinel(self.p(".codex", "skills", "bottega")),
                      self.plant_sentinel(self.p(".gemini", "config", "plugins", "bottega"))]
-        proc = self.install("--target", "all", "--source", src)
-        out = _out(proc)
-        self.assertNotEqual(proc.returncode, 0, out)
-        self.assertIn("incompatible legacy layout", out)
+        self.assertFail(self.install("--target", "all", "--source", src), "incompatible legacy layout")
         for sentinel in sentinels:
             self.assertTrue(os.path.isfile(sentinel), "legacy source mutated {}".format(sentinel))
         self.assertFalse(os.path.exists(self.p(".claude", "commands")))
@@ -1022,10 +1440,7 @@ class _InstallerBehaviorBase:
         foreign_body = "---\ndescription: My unrelated custom shortcut\n---\nRun something else.\n"
         with open(foreign, "w", encoding="utf-8") as fh:
             fh.write(foreign_body)
-        proc = self.install("--target", "all")
-        out = _out(proc)
-        self.assertNotEqual(proc.returncode, 0, out)
-        self.assertIn("Refusing to overwrite unrelated command file:", out)
+        self.assertFail(self.install("--target", "all"), "Refusing to overwrite unrelated command file:")
         self.assertEqual(_read(foreign), foreign_body)
         self.assertFalse(os.path.exists(self.p(".claude", "commands", "bottega.md")))
         self.assertFalse(os.path.exists(self.p(".claude", "skills", "bottega")))
@@ -1081,6 +1496,59 @@ class PowerShellInstallerBehaviorTest(_InstallerBehaviorBase, TempDirCase):
         proc = self.install("--target", "nope", "--dry-run")
         self.assertNotEqual(proc.returncode, 0, _out(proc))
         self.assertFalse(os.path.exists(self.home))
+
+    def test_explicit_empty_homedir_or_source_fails_without_fallback(self) -> None:
+        fake_profile = os.path.join(self.tmp, "fake-profile")
+        os.makedirs(fake_profile)
+        env = {"USERPROFILE": fake_profile, "HOME": fake_profile}
+        for val in ("", "   "):
+            with self.subTest(flag="-HomeDir", val=repr(val)):
+                proc = _run(
+                    self.build_cmd(["-HomeDir", val, "-Target", "codex"]),
+                    cwd=self.tmp,
+                    extra_env=env,
+                )
+                self.assertFail(proc, "HomeDir")
+                for dot in (".claude", ".codex", ".gemini"):
+                    self.assertFalse(os.path.exists(os.path.join(fake_profile, dot)), dot)
+            with self.subTest(flag="-Source", val=repr(val)):
+                proc = _run(
+                    self.build_cmd(["-HomeDir", self.home, "-Source", val, "-Target", "codex"]),
+                    cwd=self.tmp,
+                    extra_env=env,
+                )
+                self.assertFail(proc, "Source")
+                self.assertFalse(os.path.exists(self.home))
+                for dot in (".claude", ".codex", ".gemini"):
+                    self.assertFalse(os.path.exists(os.path.join(fake_profile, dot)), dot)
+
+    def test_relative_source_resolves_against_ps_location(self) -> None:
+        other_cwd = os.path.join(self.tmp, "other-os-cwd")
+        os.makedirs(other_cwd)
+        src = self.make_checkout(os.path.join(self.tmp, "ps rel src"))
+        rel_home = os.path.join(self.tmp, "ps rel home")
+        script = (
+            "$ErrorActionPreference = 'Stop'; "
+            "Set-Location -LiteralPath '{src}'; "
+            "if ([Environment]::CurrentDirectory -eq (Get-Location).ProviderPath) {{ "
+            "throw 'OS cwd unexpectedly matched PowerShell location' }}; "
+            "& '{installer}' -Source '.' -HomeDir '..\\ps rel home' -Target 'all'"
+        ).format(
+            src=src.replace("'", "''"),
+            installer=INSTALL_PS1.replace("'", "''"),
+        )
+        proc = _run(
+            [_powershell(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+            cwd=other_cwd,
+        )
+        out = self.assertOk(proc)
+        self.assertIn("Source: " + src, out)
+        self.assertSkillAt(os.path.join(rel_home, ".claude", "skills", "bottega"))
+        self.assertEqual(sorted(os.listdir(os.path.join(rel_home, ".claude", "commands"))), sorted(COMMAND_FILES))
+        self.assertSkillAt(os.path.join(rel_home, ".codex", "skills", "bottega"))
+        self.assertSkillAt(os.path.join(rel_home, ".gemini", "config", "plugins", "bottega", "skills", "bottega"))
+        self.assertTrue(os.path.isfile(os.path.join(rel_home, ".gemini", "config", "plugins", "bottega", "plugin.json")))
+        self.assertEqual(os.listdir(other_cwd), [])
 
 
 class BashInstallerBehaviorTest(_InstallerBehaviorBase, TempDirCase):
@@ -1161,6 +1629,56 @@ class BashInstallerBehaviorTest(_InstallerBehaviorBase, TempDirCase):
                 proc = _run([self.bash, _posix_path(INSTALL_SH), "--dry-run"] + args, cwd=self.tmp)
                 self.assertEqual(proc.returncode, 2, _out(proc))
                 self.assertIn("error:", proc.stderr.decode("utf-8", "replace"))
+
+    def test_whitespace_values_and_home_exit_2(self) -> None:
+        fake_home = os.path.join(self.tmp, "fake-home")
+        os.makedirs(fake_home)
+        target_home = os.path.join(self.tmp, "unused-home")
+        env = {"HOME": _posix_path(fake_home)}
+        flag_cases = (
+            ["--home", "   ", "--target", "codex"],
+            ["--home=   ", "--target", "codex"],
+            ["--home", "\t  ", "--target", "codex"],
+            ["--home", _posix_path(target_home), "--source", "   ", "--target", "codex"],
+            ["--home", _posix_path(target_home), "--source=   ", "--target", "codex"],
+            ["--home", _posix_path(target_home), "--target", "   "],
+            ["--home", _posix_path(target_home), "--target=   "],
+            ["--home", _posix_path(target_home), "--agy-mode", "   ", "--target", "agy"],
+            ["--home", _posix_path(target_home), "--agy-mode=   ", "--target", "agy"],
+        )
+        for args in flag_cases:
+            with self.subTest(args=args):
+                proc = _run([self.bash, _posix_path(INSTALL_SH)] + args, cwd=self.tmp, extra_env=env)
+                err = proc.stderr.decode("utf-8", "replace")
+                self.assertEqual(proc.returncode, 2, err)
+                self.assertIn("requires a value", err)
+                self.assertFalse(os.path.exists(target_home))
+                self.assertEqual(os.listdir(fake_home), [])
+                self.assertEqual(os.listdir(self.tmp), ["fake-home"])
+
+        for blank_home in ("", "   ", "\t  "):
+            with self.subTest(env_home=repr(blank_home)):
+                # Set HOME inside POSIX bash so MSYS2 does not rewrite Win32 env HOME into a cwd path.
+                proc = _run(
+                    [self.bash, "-c", 'HOME="$1" exec bash "$2" --target codex',
+                     "_", blank_home, _posix_path(INSTALL_SH)],
+                    cwd=self.tmp,
+                )
+                err = proc.stderr.decode("utf-8", "replace")
+                self.assertEqual(proc.returncode, 2, err)
+                self.assertIn("HOME is not set", err)
+                self.assertEqual(os.listdir(self.tmp), ["fake-home"])
+
+        with self.subTest(env_home="unset"):
+            proc = _run(
+                [self.bash, "-c", 'unset HOME; exec bash "$1" --target codex',
+                 "_", _posix_path(INSTALL_SH)],
+                cwd=self.tmp,
+            )
+            err = proc.stderr.decode("utf-8", "replace")
+            self.assertEqual(proc.returncode, 2, err)
+            self.assertIn("HOME is not set", err)
+            self.assertEqual(os.listdir(self.tmp), ["fake-home"])
 
     def test_stage_copy_skill_cp_failure_preserves_healthy_install(self) -> None:
         self.assertOk(self.install("--target", "all"))
